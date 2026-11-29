@@ -248,9 +248,8 @@ export default function PeriodSelector({ value = "this_month", onChange }) {
         </span>
         <BiChevronDown
           size={16}
-          className={`text-ink-subtle shrink-0 transition-transform duration-200 ${
-            open ? "rotate-180" : ""
-          }`}
+          className={`text-ink-subtle shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""
+            }`}
         />
       </button>
 
@@ -270,11 +269,10 @@ export default function PeriodSelector({ value = "this_month", onChange }) {
                     key={p.key}
                     type="button"
                     onClick={() => handleSelectPreset(p.key)}
-                    className={`px-2 py-1.5 rounded-lg text-xs font-medium text-left whitespace-nowrap transition-colors cursor-pointer flex items-center justify-between ${
-                      isActive
-                        ? "bg-tint-active text-ink-primary"
-                        : "text-ink-muted hover:text-ink-primary hover:bg-tint"
-                    }`}
+                    className={`px-2 py-1.5 rounded-lg text-xs font-medium text-left whitespace-nowrap transition-colors cursor-pointer flex items-center justify-between ${isActive
+                      ? "bg-tint-active text-ink-primary"
+                      : "text-ink-muted hover:text-ink-primary hover:bg-tint"
+                      }`}
                   >
                     <span>{p.label}</span>
                     {isActive && <BiCheck size={14} className="shrink-0" />}
@@ -333,7 +331,7 @@ export default function PeriodSelector({ value = "this_month", onChange }) {
               </div>
 
               {/* Day cells grid */}
-              <div className="grid grid-cols-7 gap-y-1">
+              <div className="grid grid-cols-7 gap-y-0.5">
                 {calendarCells.map((cell, idx) => {
                   const { date, isCurrentMonth } = cell;
                   const isToday = isTodayDate(date);
@@ -354,33 +352,18 @@ export default function PeriodSelector({ value = "this_month", onChange }) {
                     (isStart && !rangeEnd) ||
                     (isStart && isEnd && areDatesEqual(rangeStart, rangeEnd));
 
-                  const dayOfWeek = date.getDay(); // 0 = Sunday, 6 = Saturday
-                  const isRowStart = dayOfWeek === 0;
-                  const isRowEnd = dayOfWeek === 6;
-
-                  let containerClass = "relative h-8 flex items-center justify-center w-full";
+                  let containerClass = "relative h-8 flex items-center justify-center";
                   if (isSingleSelected) {
                     containerClass += " bg-transparent";
-                  } else if (isStart && isEnd) {
-                    containerClass += " bg-tint-active rounded-full";
                   } else if (isStart) {
-                    containerClass += ` bg-tint-active ${isRowEnd ? "rounded-full" : "rounded-l-full"}`;
+                    containerClass += " bg-tint-active rounded-l-full";
                   } else if (isEnd) {
-                    containerClass += ` bg-tint-active ${isRowStart ? "rounded-full" : "rounded-r-full"}`;
+                    containerClass += " bg-tint-active rounded-r-full";
                   } else if (isInSelectedRange || isHoverInRange) {
-                    containerClass += " bg-tint";
-                    if (isRowStart && isRowEnd) {
-                      containerClass += " rounded-full";
-                    } else if (isRowStart) {
-                      containerClass += " rounded-l-full";
-                    } else if (isRowEnd) {
-                      containerClass += " rounded-r-full";
-                    } else {
-                      containerClass += " rounded-none";
-                    }
+                    containerClass += " bg-tint rounded-none";
                   }
 
-                  let btnClass = "w-full h-full text-xs flex items-center justify-center transition-colors cursor-pointer ";
+                  let btnClass = "w-full h-full text-xs font-normal flex items-center justify-center transition-colors cursor-pointer ";
                   if (isSingleSelected) {
                     btnClass += "bg-tint-active text-ink-primary font-medium rounded-full";
                   } else if (isStart || isEnd) {
@@ -444,11 +427,10 @@ export default function PeriodSelector({ value = "this_month", onChange }) {
                 type="button"
                 disabled={!rangeStart}
                 onClick={handleApplyCustom}
-                className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all active:scale-[0.97] cursor-pointer ${
-                  rangeStart
-                    ? "bg-cta text-cta-ink hover:bg-cta-hover"
-                    : "bg-surface-elevated text-ink-faint cursor-not-allowed opacity-50"
-                }`}
+                className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all active:scale-[0.97] cursor-pointer ${rangeStart
+                  ? "bg-cta text-cta-ink hover:bg-cta-hover"
+                  : "bg-surface-elevated text-ink-faint cursor-not-allowed opacity-50"
+                  }`}
               >
                 Apply
               </button>
