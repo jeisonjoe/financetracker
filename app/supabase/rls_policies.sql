@@ -21,9 +21,35 @@ CREATE POLICY "Users can delete their own transactions"
 ON transactions FOR DELETE
 USING (auth.uid() = user_id);
 
--- Wallet opening balance support
+-- Wallet opening balance & credit card metadata support
 ALTER TABLE IF EXISTS wallets
-  ADD COLUMN IF NOT EXISTS opening_balance BIGINT NOT NULL DEFAULT 0;
+  ADD COLUMN IF NOT EXISTS opening_balance BIGINT NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS credit_limit BIGINT NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS statement_day INT NULL DEFAULT NULL,
+  ADD COLUMN IF NOT EXISTS due_day INT NULL DEFAULT NULL;
+
+-- Merchant Rules table & RLS
+CREATE TABLE IF NOT EXISTS merchant_rules (
+  id BIGSERIAL PRIMARY KEY,
+  user_id UUID NOT NULL,
+  pattern TEXT NOT NULL,
+  match_type TEXT NOT NULL DEFAULT 'contains',
+  priority INT NOT NULL DEFAULT 10,
+  category TEXT NOT NULL,
+  subcategory TEXT,
+  payee TEXT,
+  default_note TEXT,
+  tags JSONB DEFAULT '[]'::jsonb,
+  is_active BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE merchant_rules ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users manage own merchant_rules"
+ON merchant_rules FOR ALL
+USING (auth.uid() = user_id)
+WITH CHECK (auth.uid() = user_id);
 
 -- Category subcategory hierarchy support
 ALTER TABLE IF EXISTS categories

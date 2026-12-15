@@ -28,14 +28,16 @@ export function formatAmountParts(amount, currency = "INR") {
 
 export function cFormat(
   number,
-  { currency = "INR", withSymbol = true, decimals = 0 } = {}
+  { currency = "INR", withSymbol = true, decimals } = {}
 ) {
   const numeric = Number(number) || 0;
   const config = CURRENCY_CONFIG[currency] || CURRENCY_CONFIG.INR;
+  const minDigits = decimals !== undefined ? decimals : 0;
+  const maxDigits = decimals !== undefined ? decimals : 2;
   const formatted = new Intl.NumberFormat(config.locale, {
     style: "decimal",
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
+    minimumFractionDigits: minDigits,
+    maximumFractionDigits: maxDigits,
   }).format(Math.abs(numeric));
 
   const prefix = numeric < 0 ? "-" : "";

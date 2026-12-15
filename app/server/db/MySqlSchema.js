@@ -132,6 +132,8 @@ export class MySqlSchema {
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
         user_id CHAR(36) NOT NULL,
         pattern VARCHAR(255) NOT NULL,
+        match_type VARCHAR(20) NOT NULL DEFAULT 'contains',
+        priority INT NOT NULL DEFAULT 10,
         category VARCHAR(150) NOT NULL,
         subcategory VARCHAR(150) NULL,
         payee VARCHAR(150) NULL,
@@ -142,6 +144,54 @@ export class MySqlSchema {
         INDEX idx_merchant_rules_user (user_id)
       )
     `);
+
+    // 9. Add match_type and priority to merchant_rules if missing
+    const ruleCols = await MySqlClient.query(
+      `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'merchant_rules' AND COLUMN_NAME = 'match_type'`
+    );
+    if (ruleCols.length === 0) {
+      await MySqlClient.execute(
+        "ALTER TABLE merchant_rules ADD COLUMN match_type VARCHAR(20) NOT NULL DEFAULT 'contains' AFTER pattern, ADD COLUMN priority INT NOT NULL DEFAULT 10 AFTER match_type"
+      );
+    }
+
+    // 10. Upgrade monetary columns to DECIMAL(14,2) for fractional currency support
+    const decimalTargets = [
+      ["transactions", "amount"],
+      ["wallets", "opening_balance"],
+      ["wallets", "credit_limit"],
+      ["categories", "monthly_budget"],
+      ["fund_goals", "target_amount"],
+      ["fund_goals", "current_amount"],
+      ["fund_goals", "monthly_contribution"],
+      ["recurring_items", "amount"],
+      ["fund_plans", "monthly_income_target"],
+      ["fund_plans", "reserve_buffer"],
+    ];
+    for (const [tableName, colName] of decimalTargets) {
+      const cols = await MySqlClient.query(
+        `SELECT DATA_TYPE FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+        [tableName, colName]
+      );
+      if (String(cols[0]?.DATA_TYPE || "").toLowerCase() === "bigint") {
+        await MySqlClient.execute(
+          `ALTER TABLE ${tableName} MODIFY COLUMN ${colName} DECIMAL(14, 2) NOT NULL DEFAULT 0.00`
+        );
+      }
+    }
+
+    // 11. Add rollover_enabled to categories if missing
+    const rolloverCols = await MySqlClient.query(
+      `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'categories' AND COLUMN_NAME = 'rollover_enabled'`
+    );
+    if (rolloverCols.length === 0) {
+      await MySqlClient.execute(
+        "ALTER TABLE categories ADD COLUMN rollover_enabled TINYINT(1) NOT NULL DEFAULT 0 AFTER monthly_budget"
+      );
+    }
   }
 }
 
