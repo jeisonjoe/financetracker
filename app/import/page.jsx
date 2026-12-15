@@ -27,6 +27,8 @@ import {
   TransactionApi,
   WalletApi,
 } from "@/app/services/ApiClient";
+import StatementReconciliationCard from "./components/StatementReconciliationCard";
+import GooglePayImportSection from "./components/GooglePayImportSection";
 import {
   DEFAULT_AI_SETTINGS,
   getActiveAiRequestConfig,
@@ -699,87 +701,13 @@ export default function ImportPage() {
             </div>
 
             {/* Statement Balance Reconciliation Card */}
-            {statementReconciliation && (
-              <div className="bg-surface-elevated/70 border border-line-subtle rounded-2xl p-5 flex flex-col gap-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-ink-primary">
-                      Statement Balance Reconciliation
-                    </span>
-                    {statementReconciliation.isReconciled ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs bg-green-10 text-green-100">
-                        <BiCheckCircle size={13} />
-                        Math Verified
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs bg-red-10 text-red-100">
-                        <BiErrorCircle size={13} />
-                        Difference Detected
-                      </span>
-                    )}
-                  </div>
-                  <span className="text-xs text-ink-subtle">
-                    {statementReconciliation.statementSummaryFound
-                      ? "Bank Summary Verified"
-                      : "Tabular Ledger Math"}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="bg-surface p-3.5 rounded-xl border border-line-subtle">
-                    <div className="text-xs text-ink-subtle">Opening Balance</div>
-                    <div className="text-base font-medium text-ink-primary mt-1 tabular-nums">
-                      {cFormat(statementReconciliation.openingBalance, { currency })}
-                    </div>
-                  </div>
-                  <div className="bg-surface p-3.5 rounded-xl border border-line-subtle">
-                    <div className="text-xs text-ink-subtle">
-                      Total Debits ({statementReconciliation.debitsCount || 0})
-                    </div>
-                    <div className="text-base font-medium text-red-100 mt-1 tabular-nums">
-                      -{cFormat(statementReconciliation.totalDebits, { currency })}
-                    </div>
-                  </div>
-                  <div className="bg-surface p-3.5 rounded-xl border border-line-subtle">
-                    <div className="text-xs text-ink-subtle">
-                      Total Credits ({statementReconciliation.creditsCount || 0})
-                    </div>
-                    <div className="text-base font-medium text-green-100 mt-1 tabular-nums">
-                      +{cFormat(statementReconciliation.totalCredits, { currency })}
-                    </div>
-                  </div>
-                  <div className="bg-surface p-3.5 rounded-xl border border-line-subtle">
-                    <div className="text-xs text-ink-subtle">Closing Balance</div>
-                    <div className="text-base font-medium text-ink-primary mt-1 tabular-nums">
-                      {cFormat(statementReconciliation.closingBalance, { currency })}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between text-xs text-ink-muted pt-2 border-t border-line-faint gap-3">
-                  <span>
-                    Math Check: {cFormat(statementReconciliation.openingBalance, { currency })} +{" "}
-                    {cFormat(statementReconciliation.totalCredits, { currency })} -{" "}
-                    {cFormat(statementReconciliation.totalDebits, { currency })} ={" "}
-                    {cFormat(statementReconciliation.calculatedClosing, { currency })}
-                  </span>
-                  <Checkbox
-                    checked={alignWalletBalance}
-                    onChange={setAlignWalletBalance}
-                    label={
-                      <span>
-                        Auto-align <span className="font-medium text-ink-primary">{targetWallet || "wallet"}</span> balance to match statement closing balance (
-                        <span className="font-medium text-ink-primary">
-                          {cFormat(statementReconciliation.closingBalance, { currency })}
-                        </span>
-                        )
-                      </span>
-                    }
-                    size="sm"
-                  />
-                </div>
-              </div>
-            )}
+            <StatementReconciliationCard
+              reconciliation={statementReconciliation}
+              currency={currency}
+              alignWalletBalance={alignWalletBalance}
+              onToggleAlignWalletBalance={setAlignWalletBalance}
+              targetWallet={targetWallet}
+            />
 
             {/* Status / Error */}
             <div className="text-xs sm:text-sm text-ink-subtle flex flex-wrap items-center justify-between gap-2">
@@ -1129,85 +1057,16 @@ export default function ImportPage() {
           </div>
         ) : (
           /* Google Pay Activity Mode */
-          <div className="flex flex-col gap-4">
-            <div className="text-sm text-ink-subtle">
-              Status: <span className="text-ink-secondary font-medium">{gpayStatus}</span>
-            </div>
-
-            {gpayError && (
-              <div className="p-3.5 bg-red-10 text-red-100 text-sm rounded-xl whitespace-pre-wrap">
-                {gpayError}
-              </div>
-            )}
-
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={fetchGpayData}
-                disabled={gpayBusy || !user}
-                className="px-5 py-2.5 bg-surface-elevated hover:bg-surface-hover border border-line text-ink-secondary rounded-full text-sm transition-colors cursor-pointer disabled:opacity-50"
-              >
-                1. Load Data
-              </button>
-              <button
-                type="button"
-                onClick={startGpayImport}
-                disabled={gpayBusy || gpayTransactions.length === 0 || !user}
-                className="px-5 py-2.5 bg-cta hover:bg-cta-hover text-cta-ink rounded-full text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                2. Start Import
-              </button>
-            </div>
-
-            {gpayTransactions.length > 0 && (
-              <div className="border border-line-subtle rounded-2xl overflow-hidden bg-surface-elevated/40">
-                <div className="bg-surface-elevated px-4 py-3 text-sm font-normal text-ink-body border-b border-line-subtle">
-                  Preview ({gpayTransactions.length} items)
-                </div>
-                <div className="max-h-[480px] overflow-auto scrollbar-minimal">
-                  <table className="w-full text-sm text-left">
-                    <thead className="text-xs text-ink-subtle bg-surface border-b border-line-subtle sticky top-0">
-                      <tr>
-                        <th className="px-4 py-3 font-normal">Date</th>
-                        <th className="px-4 py-3 font-normal">Details</th>
-                        <th className="px-4 py-3 font-normal">Amount</th>
-                        <th className="px-4 py-3 font-normal">Reference</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {gpayTransactions.map((tx, i) => (
-                        <tr
-                          key={tx.external_id || i}
-                          className="border-b border-line-faint last:border-b-0 hover:bg-tint-subtle"
-                        >
-                          <td className="px-4 py-3 whitespace-nowrap text-ink-muted">
-                            {tx.date}
-                          </td>
-                          <td className="px-4 py-3">
-                            <div className="font-normal text-ink-secondary">{tx.note}</div>
-                            <div className="text-xs text-ink-subtle mt-0.5">
-                              Wallet: {tx.wallet} • Payee: {tx.payee}
-                            </div>
-                          </td>
-                          <td
-                            className={`px-4 py-3 font-medium whitespace-nowrap ${
-                              tx.type === "income" ? "text-green-100" : "text-red-100"
-                            }`}
-                          >
-                            {tx.type === "income" ? "+" : "-"}
-                            {cFormat(tx.amount, { currency })}
-                          </td>
-                          <td className="px-4 py-3 font-mono text-xs text-ink-subtle">
-                            {tx.external_id}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-          </div>
+          <GooglePayImportSection
+            gpayStatus={gpayStatus}
+            gpayError={gpayError}
+            gpayBusy={gpayBusy}
+            gpayTransactions={gpayTransactions}
+            user={user}
+            currency={currency}
+            onFetchGpayData={fetchGpayData}
+            onStartGpayImport={startGpayImport}
+          />
         )}
       </div>
     </div>

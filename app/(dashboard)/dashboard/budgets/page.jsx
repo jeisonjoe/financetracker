@@ -2,14 +2,12 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { BiEdit, BiPlus, BiSearch, BiSliderAlt, BiTrendingUp } from "react-icons/bi";
+import { BiEdit, BiPlus, BiSearch, BiSliderAlt } from "react-icons/bi";
 import { toast } from "sonner";
 import AddCategoryPane from "@/app/(dashboard)/components/AddCategoryPane";
 import ProgressRing from "@/app/components/ProgressRing";
 import LoadingAnim from "@/app/components/LoadingAnim";
 import RenderIcon from "@/app/components/RenderIcon";
-import BudgetComparisonChart from "@/app/components/charts/BudgetComparisonChart";
-import RunwayLineChart from "@/app/components/charts/RunwayLineChart";
 import { useGlobalPeriod } from "@/app/store/PeriodStore";
 import { useAuth } from "@/app/contexts/AuthContext";
 import {
@@ -20,6 +18,8 @@ import {
 } from "@/app/hooks/useFinanceData";
 import { useRhsSidebarStore } from "@/app/store/RhsSidebarStore";
 import { cFormat, getCurrencySymbol } from "@/app/utils/currencyFormat";
+import { getPeriodLabel } from "@/app/utils/dateBounds";
+import BudgetsSidebar from "./components/BudgetsSidebar";
 
 const FILTER_OPTIONS = [
   { key: "all", label: "All" },
@@ -27,13 +27,6 @@ const FILTER_OPTIONS = [
   { key: "unbudgeted", label: "Unbudgeted" },
   { key: "over", label: "Over Limit" },
 ];
-
-const PERIOD_LABELS = {
-  this_month: "This Month",
-  last_month: "Last Month",
-  last_3_months: "Last 3 Months",
-  all_time: "All Time",
-};
 
 function isExpenseBudgetCategory(category) {
   if (!category || category.type === "income") return false;
@@ -282,6 +275,30 @@ export default function BudgetsPage() {
         </div>
 
         {/* Integrated Cashflow Snapshot */}
+        {(() => {
+          const alertCats = (analytics?.categoryBreakdown || []).filter(
+            (c) => (c.effectiveBudget || c.budget) > 0 && c.budgetPercent >= 80
+          );
+          if (alertCats.length === 0) return null;
+          return (
+            <div className="mt-4 p-3 rounded-xl bg-surface border border-line-subtle flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-ink-secondary font-medium">Budget Alerts:</span>
+              {alertCats.slice(0, 4).map((cat) => (
+                <span
+                  key={cat.name}
+                  className={`px-2.5 py-0.5 rounded-full tabular-nums ${
+                    cat.budgetPercent >= 100
+                      ? "bg-red-10 text-red-100"
+                      : "bg-accent-soft text-accent"
+                  }`}
+                >
+                  {cat.name}: {cat.budgetPercent}%
+                </span>
+              ))}
+            </div>
+          );
+        })()}
+
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:flex lg:items-center lg:justify-between gap-4 pt-4 mt-5 border-t border-line-subtle">
           <div>
             <div className="text-xs text-ink-subtle">Planned Income</div>
@@ -661,203 +678,20 @@ export default function BudgetsPage() {
         </form>
 
         {/* Right: Cashflow Allocation & Period Top Spending */}
-        <div className="lg:col-span-4 flex flex-col gap-5">
-          {/* Income Allocation Card */}
-          <div className="bg-surface-elevated/50 rounded-2xl border border-line-subtle p-5 flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-normal text-ink-secondary">
-                Income Allocation
-              </h2>
-              <BiTrendingUp className="text-ink-subtle" size={17} />
-            </div>
-
-            {plannedIncome > 0 ? (
-              <>
-                <div className="w-full h-2.5 rounded-full bg-tint overflow-hidden flex">
-                  {budgetSharePct > 0 && (
-                    <div
-                      className="h-full bg-ink-secondary transition-all duration-300"
-                      style={{ width: `${budgetSharePct}%` }}
-                    />
-                  )}
-                  {savingsSharePct > 0 && (
-                    <div
-                      className="h-full bg-green-100 transition-all duration-300"
-                      style={{ width: `${savingsSharePct}%` }}
-                    />
-                  )}
-                </div>
-
-                <div className="flex flex-col gap-2 text-xs sm:text-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-2 text-ink-body">
-                      <span className="w-2 h-2 rounded-full bg-ink-secondary" />
-                      Category Budgets
-                    </span>
-                    <span className="text-ink-secondary tabular-nums">
-                      {cFormat(stats.totalBudget, { currency })} ({budgetSharePct}%)
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-2 text-ink-body">
-                      <span className="w-2 h-2 rounded-full bg-green-100" />
-                      Goal Savings
-                    </span>
-                    <span className="text-ink-secondary tabular-nums">
-                      {cFormat(plannedSavings, { currency })} ({savingsSharePct}%)
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-line-faint">
-                    <span className="text-ink-subtle">Unallocated Margin</span>
-                    <span
-                      className={`font-medium tabular-nums ${
-                        liveFreeToAllocate < 0 ? "text-red-100" : "text-green-100"
-                      }`}
-                    >
-                      {cFormat(liveFreeToAllocate, { currency })}
-                    </span>
-                  </div>
-                </div>
-
-                {stats.totalBudget === 0 && (
-                  <div className="rounded-xl bg-surface border border-line-faint p-3.5 text-xs text-ink-subtle flex flex-col gap-1.5">
-                    <span className="text-ink-body font-medium">
-                      50 / 30 / 20 Reference
-                    </span>
-                    <div className="flex justify-between tabular-nums">
-                      <span>Essentials (50%)</span>
-                      <span>{cFormat(Math.round(plannedIncome * 0.5), { currency })}</span>
-                    </div>
-                    <div className="flex justify-between tabular-nums">
-                      <span>Lifestyle (30%)</span>
-                      <span>{cFormat(Math.round(plannedIncome * 0.3), { currency })}</span>
-                    </div>
-                    <div className="flex justify-between tabular-nums">
-                      <span>Savings & Invest (20%)</span>
-                      <span>{cFormat(Math.round(plannedIncome * 0.2), { currency })}</span>
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="flex flex-col gap-3 text-xs sm:text-sm text-ink-subtle">
-                <p>
-                  Add your expected monthly income in Planning to see how your
-                  category limits and savings goals fit inside your paycheck.
-                </p>
-                <Link
-                  href="/dashboard/planning"
-                  className="self-start px-3.5 py-1.5 rounded-full bg-surface hover:bg-surface-hover border border-line-subtle text-xs text-ink-body transition-colors"
-                >
-                  Set Planned Income →
-                </Link>
-              </div>
-            )}
-          </div>
-
-          {/* Budget vs Actual Comparison Chart Card */}
-          {breakdown.length > 0 && (
-            <div className="bg-surface-elevated/50 rounded-2xl border border-line-subtle p-5 flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <div className="flex flex-col">
-                  <h2 className="text-base font-normal text-ink-secondary">
-                    {chartMode === "bars" ? "Budget vs. Spent" : "Budget Burn Pace"}
-                  </h2>
-                  <span className="text-[11px] text-ink-subtle">
-                    {chartMode === "bars"
-                      ? "Category caps compared against actual spending"
-                      : "Cumulative burn rate trajectory against safe linear runway"}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1 bg-surface p-0.5 rounded-full border border-line-subtle text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setChartMode("bars")}
-                    className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
-                      chartMode === "bars"
-                        ? "bg-tint-active text-ink-primary font-medium"
-                        : "text-ink-muted hover:text-ink-secondary"
-                    }`}
-                  >
-                    Caps
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setChartMode("line")}
-                    className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
-                      chartMode === "line"
-                        ? "bg-tint-active text-ink-primary font-medium"
-                        : "text-ink-muted hover:text-ink-secondary"
-                    }`}
-                  >
-                    Burn Pace
-                  </button>
-                </div>
-              </div>
-
-              {chartMode === "bars" ? (
-                <BudgetComparisonChart categories={breakdown} currency={currency} height={200} />
-              ) : (
-                <RunwayLineChart
-                  dailyTrend={analytics?.dailyTrend || []}
-                  dailyAllowance={analytics?.spendingPace?.dailyAllowance || 0}
-                  currency={currency}
-                  height={200}
-                />
-              )}
-            </div>
-          )}
-
-          {/* Top Spending Card */}
-          <div className="bg-surface-elevated/50 rounded-2xl border border-line-subtle p-5 flex flex-col gap-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-normal text-ink-secondary">
-                Top Spending
-              </h2>
-              <span className="text-xs text-ink-subtle">
-                {period.startsWith("custom:") ? "Custom Range" : (PERIOD_LABELS[period] || "This Month")}
-              </span>
-            </div>
-
-            {breakdown.length === 0 ? (
-              <div className="py-5 text-center flex flex-col gap-1">
-                <span className="text-sm text-ink-subtle">
-                  No expenses logged for this period
-                </span>
-                <span className="text-xs text-ink-faint">
-                  Add a transaction to compare actual spend against limits.
-                </span>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {breakdown.slice(0, 6).map((item) => (
-                  <div key={item.name} className="flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <RenderIcon
-                          icon={item.icon}
-                          name={item.name}
-                          props={{ className: "text-base text-ink-muted shrink-0" }}
-                        />
-                        <span className="text-ink-body truncate">{item.name}</span>
-                      </div>
-                      <span className="text-ink-secondary font-medium tabular-nums shrink-0">
-                        {cFormat(item.spent, { currency })} ({item.sharePercent}%)
-                      </span>
-                    </div>
-                    <div className="w-full h-1.5 rounded-full bg-tint overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-ink-muted transition-all duration-300"
-                        style={{ width: `${Math.min(100, item.sharePercent)}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        <BudgetsSidebar
+          plannedIncome={plannedIncome}
+          budgetSharePct={budgetSharePct}
+          savingsSharePct={savingsSharePct}
+          totalBudget={stats.totalBudget}
+          plannedSavings={plannedSavings}
+          liveFreeToAllocate={liveFreeToAllocate}
+          breakdown={breakdown}
+          chartMode={chartMode}
+          onChangeChartMode={setChartMode}
+          analytics={analytics}
+          period={period}
+          currency={currency}
+        />
       </div>
     </div>
   );

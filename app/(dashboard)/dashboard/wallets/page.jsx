@@ -16,8 +16,7 @@ import { useGlobalPeriod } from "@/app/store/PeriodStore";
 import AddTransactionSidebar from "../../components/AddTransactionSidebar";
 import WalletDistributionChart from "@/app/components/charts/WalletDistributionChart";
 import ActionModal from "@/app/components/ActionModal";
-import Dropdown from "@/app/components/Dropdown";
-import Modal from "@/app/components/Modal";
+import { WalletFormModal, ReconcileWalletModal } from "./components/WalletModals";
 
 const WALLET_TYPE_OPTIONS = [
   { key: "debit", name: "Debit" },
@@ -485,309 +484,44 @@ export default function Page() {
         </div>
       )}
 
-      {/* Create Wallet Modal */}
-      <Modal
+      <WalletFormModal
         isOpen={createOpen}
         onClose={() => setCreateOpen(false)}
         title="Add Wallet"
         subtitle="Create a bank account, credit card, cash, or UPI wallet."
-        maxWidth="max-w-md"
-      >
-        <form onSubmit={handleCreateWallet} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs text-ink-subtle">Wallet Name</label>
-            <input
-              type="text"
-              placeholder="e.g. HDFC Savings or UPI"
-              value={createForm.name}
-              onChange={(e) =>
-                setCreateForm((prev) => ({ ...prev, name: e.target.value }))
-              }
-              autoFocus
-              className="bg-surface-elevated border border-line rounded-xl px-4 py-2.5 text-sm text-ink-primary placeholder:text-ink-placeholder focus:outline-none focus:border-line-focus"
-            />
-          </div>
+        form={createForm}
+        setForm={setCreateForm}
+        walletTypeOptions={WALLET_TYPE_OPTIONS}
+        onSubmit={handleCreateWallet}
+        isPending={createWallet.isPending}
+        submitLabel="Add Wallet"
+        pendingLabel="Adding..."
+        autoFocusName={true}
+      />
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-ink-subtle">Type</label>
-              <Dropdown
-                options={WALLET_TYPE_OPTIONS}
-                value={createForm.type}
-                onChange={(opt) =>
-                  setCreateForm((prev) => ({ ...prev, type: opt.key }))
-                }
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-ink-subtle">Opening Balance</label>
-              <input
-                type="number"
-                placeholder="0"
-                value={createForm.opening_balance}
-                onChange={(e) =>
-                  setCreateForm((prev) => ({
-                    ...prev,
-                    opening_balance: e.target.value,
-                  }))
-                }
-                className="bg-surface-elevated border border-line rounded-xl px-4 py-2.5 text-sm text-ink-primary placeholder:text-ink-placeholder tabular-nums focus:outline-none focus:border-line-focus"
-              />
-            </div>
-          </div>
-
-          {createForm.type === "credit" && (
-            <div className="flex flex-col gap-3 pt-2 border-t border-line-subtle">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-ink-subtle">Credit Limit</label>
-                <input
-                  type="number"
-                  placeholder="e.g. 100000"
-                  value={createForm.credit_limit}
-                  onChange={(e) =>
-                    setCreateForm((prev) => ({ ...prev, credit_limit: e.target.value }))
-                  }
-                  className="bg-surface-elevated border border-line rounded-xl px-4 py-2.5 text-sm text-ink-primary tabular-nums focus:outline-none focus:border-line-focus"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs text-ink-subtle">Statement Day (1-31)</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="31"
-                    placeholder="e.g. 15"
-                    value={createForm.statement_day}
-                    onChange={(e) =>
-                      setCreateForm((prev) => ({ ...prev, statement_day: e.target.value }))
-                    }
-                    className="bg-surface-elevated border border-line rounded-xl px-4 py-2.5 text-sm text-ink-primary tabular-nums focus:outline-none focus:border-line-focus"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs text-ink-subtle">Due Day (1-31)</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="31"
-                    placeholder="e.g. 5"
-                    value={createForm.due_day}
-                    onChange={(e) =>
-                      setCreateForm((prev) => ({ ...prev, due_day: e.target.value }))
-                    }
-                    className="bg-surface-elevated border border-line rounded-xl px-4 py-2.5 text-sm text-ink-primary tabular-nums focus:outline-none focus:border-line-focus"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setCreateOpen(false)}
-              className="px-4 py-2 rounded-full text-sm bg-surface-elevated text-ink-body hover:bg-surface-hover cursor-pointer transition-all active:scale-[0.97]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={createWallet.isPending}
-              className="px-5 py-2 rounded-full text-sm font-medium bg-cta text-cta-ink hover:bg-cta-hover cursor-pointer transition-all active:scale-[0.97] disabled:opacity-60"
-            >
-              {createWallet.isPending ? "Adding..." : "Add Wallet"}
-            </button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Edit Wallet Modal */}
-      <Modal
+      <WalletFormModal
         isOpen={Boolean(editTarget)}
         onClose={() => setEditTarget(null)}
         title="Edit Wallet Details"
         subtitle="Update wallet name, account type, credit limits, or starting balance."
-        maxWidth="max-w-md"
-      >
-        <form onSubmit={handleSaveEdit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs text-ink-subtle">Wallet Name</label>
-            <input
-              type="text"
-              value={editForm.name}
-              onChange={(e) =>
-                setEditForm((prev) => ({ ...prev, name: e.target.value }))
-              }
-              className="bg-surface-elevated border border-line rounded-xl px-4 py-2.5 text-sm text-ink-primary focus:outline-none focus:border-line-focus"
-            />
-          </div>
+        form={editForm}
+        setForm={setEditForm}
+        walletTypeOptions={WALLET_TYPE_OPTIONS}
+        onSubmit={handleSaveEdit}
+        isPending={updateWallet.isPending}
+        submitLabel="Save Changes"
+        pendingLabel="Saving..."
+      />
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-ink-subtle">Type</label>
-              <Dropdown
-                options={WALLET_TYPE_OPTIONS}
-                value={editForm.type}
-                onChange={(opt) =>
-                  setEditForm((prev) => ({ ...prev, type: opt.key }))
-                }
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-ink-subtle">Opening Balance</label>
-              <input
-                type="number"
-                value={editForm.opening_balance}
-                onChange={(e) =>
-                  setEditForm((prev) => ({
-                    ...prev,
-                    opening_balance: e.target.value,
-                  }))
-                }
-                className="bg-surface-elevated border border-line rounded-xl px-4 py-2.5 text-sm text-ink-primary tabular-nums focus:outline-none focus:border-line-focus"
-              />
-            </div>
-          </div>
-
-          {editForm.type === "credit" && (
-            <div className="flex flex-col gap-3 pt-2 border-t border-line-subtle">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-ink-subtle">Credit Limit</label>
-                <input
-                  type="number"
-                  placeholder="e.g. 100000"
-                  value={editForm.credit_limit}
-                  onChange={(e) =>
-                    setEditForm((prev) => ({ ...prev, credit_limit: e.target.value }))
-                  }
-                  className="bg-surface-elevated border border-line rounded-xl px-4 py-2.5 text-sm text-ink-primary tabular-nums focus:outline-none focus:border-line-focus"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs text-ink-subtle">Statement Day (1-31)</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="31"
-                    placeholder="e.g. 15"
-                    value={editForm.statement_day}
-                    onChange={(e) =>
-                      setEditForm((prev) => ({ ...prev, statement_day: e.target.value }))
-                    }
-                    className="bg-surface-elevated border border-line rounded-xl px-4 py-2.5 text-sm text-ink-primary tabular-nums focus:outline-none focus:border-line-focus"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs text-ink-subtle">Due Day (1-31)</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="31"
-                    placeholder="e.g. 5"
-                    value={editForm.due_day}
-                    onChange={(e) =>
-                      setEditForm((prev) => ({ ...prev, due_day: e.target.value }))
-                    }
-                    className="bg-surface-elevated border border-line rounded-xl px-4 py-2.5 text-sm text-ink-primary tabular-nums focus:outline-none focus:border-line-focus"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setEditTarget(null)}
-              className="px-4 py-2 rounded-full text-sm bg-surface-elevated text-ink-body hover:bg-surface-hover cursor-pointer transition-all active:scale-[0.97]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={updateWallet.isPending}
-              className="px-5 py-2 rounded-full text-sm font-medium bg-cta text-cta-ink hover:bg-cta-hover cursor-pointer transition-all active:scale-[0.97] disabled:opacity-60"
-            >
-              {updateWallet.isPending ? "Saving..." : "Save Changes"}
-            </button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Reconcile Balance Modal */}
-      <Modal
-        isOpen={Boolean(reconcileTarget)}
+      <ReconcileWalletModal
+        target={reconcileTarget}
         onClose={() => setReconcileTarget(null)}
-        title={`Reconcile Balance: ${reconcileTarget?.name || ""}`}
-        subtitle="Compare your recorded balance with your actual bank/statement balance."
-        maxWidth="max-w-md"
-      >
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between p-3.5 bg-surface rounded-xl border border-line-subtle text-sm">
-            <span className="text-ink-subtle">Currently Recorded Balance</span>
-            <span className="font-medium text-ink-primary tabular-nums">
-              {cFormat(reconcileTarget?.balance ?? 0, { currency })}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs text-ink-subtle">Actual Statement / Bank Balance</label>
-            <input
-              type="number"
-              step="any"
-              value={reconcileActual}
-              onChange={(e) => setReconcileActual(e.target.value)}
-              placeholder="0.00"
-              autoFocus
-              className="bg-surface-elevated border border-line rounded-xl px-4 py-2.5 text-sm text-ink-primary tabular-nums focus:outline-none focus:border-line-focus"
-            />
-          </div>
-
-          {reconcileActual !== "" && Number.isFinite(Number(reconcileActual)) && (
-            <div className="p-3 bg-surface rounded-xl border border-line-subtle text-xs flex flex-col gap-1">
-              <div className="flex items-center justify-between">
-                <span className="text-ink-subtle">Adjustment Needed:</span>
-                <span
-                  className={`font-medium tabular-nums ${
-                    Number(reconcileActual) - Number(reconcileTarget?.balance || 0) >= 0
-                      ? "text-green-100"
-                      : "text-red-100"
-                  }`}
-                >
-                  {Number(reconcileActual) - Number(reconcileTarget?.balance || 0) >= 0 ? "+" : ""}
-                  {cFormat(
-                    Number(reconcileActual) - Number(reconcileTarget?.balance || 0),
-                    { currency }
-                  )}
-                </span>
-              </div>
-              <p className="text-[11px] text-ink-subtle">
-                A balance adjustment transaction will be recorded to bring your balance to the exact amount.
-              </p>
-            </div>
-          )}
-
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setReconcileTarget(null)}
-              className="px-4 py-2 rounded-full text-sm bg-surface-elevated text-ink-body hover:bg-surface-hover cursor-pointer transition-all active:scale-[0.97]"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={handleConfirmReconciliation}
-              disabled={reconciling || reconcileActual === ""}
-              className="px-5 py-2 rounded-full text-sm font-medium bg-cta text-cta-ink hover:bg-cta-hover cursor-pointer transition-all active:scale-[0.97] disabled:opacity-60"
-            >
-              {reconciling ? "Reconciling..." : "Confirm & Adjust"}
-            </button>
-          </div>
-        </div>
-      </Modal>
+        actualValue={reconcileActual}
+        onChangeActualValue={setReconcileActual}
+        onConfirm={handleConfirmReconciliation}
+        reconciling={reconciling}
+        currency={currency}
+      />
 
       <ActionModal
         isOpen={Boolean(deleteTarget)}
