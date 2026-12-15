@@ -13,6 +13,7 @@ export class SupabaseMerchantRuleRepository extends IMerchantRuleRepository {
       .from("merchant_rules")
       .select("*")
       .eq("user_id", userId)
+      .order("priority", { ascending: false })
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -25,13 +26,15 @@ export class SupabaseMerchantRuleRepository extends IMerchantRuleRepository {
     return (data || []).map((row) => new MerchantRuleEntity(row));
   }
 
-  async create(userId, { pattern, category, subcategory = null, payee = null, defaultNote = null, tags = [], isActive = true }) {
+  async create(userId, { pattern, matchType = "contains", priority = 10, category, subcategory = null, payee = null, defaultNote = null, tags = [], isActive = true }) {
     const supabase = await SupabaseServerClient.create();
     const { data, error } = await supabase
       .from("merchant_rules")
       .insert({
         user_id: userId,
         pattern: String(pattern).trim(),
+        match_type: String(matchType || "contains").trim(),
+        priority: Number.isFinite(Number(priority)) ? Math.round(Number(priority)) : 10,
         category: String(category).trim(),
         subcategory: subcategory ? String(subcategory).trim() : null,
         payee: payee ? String(payee).trim() : null,
@@ -50,6 +53,12 @@ export class SupabaseMerchantRuleRepository extends IMerchantRuleRepository {
     const supabase = await SupabaseServerClient.create();
     const row = {};
     if (patch.pattern !== undefined) row.pattern = String(patch.pattern).trim();
+    if (patch.matchType !== undefined || patch.match_type !== undefined) {
+      row.match_type = String(patch.matchType ?? patch.match_type ?? "contains").trim();
+    }
+    if (patch.priority !== undefined) {
+      row.priority = Number.isFinite(Number(patch.priority)) ? Math.round(Number(patch.priority)) : 10;
+    }
     if (patch.category !== undefined) row.category = String(patch.category).trim();
     if (patch.subcategory !== undefined) row.subcategory = patch.subcategory ? String(patch.subcategory).trim() : null;
     if (patch.payee !== undefined) row.payee = patch.payee ? String(patch.payee).trim() : null;

@@ -27,9 +27,10 @@ export async function POST(req) {
     const password = String(formData.get("password") || "");
     const mode = String(formData.get("mode") || "auto").trim();
 
-    const [categories, existingExternalIds, arrayBuf] = await Promise.all([
+    const [categories, existingExternalIds, customRules, arrayBuf] = await Promise.all([
       services.categoryService.list(user.id),
       services.transactionService.getExistingExternalIds(user.id),
+      services.ruleService.list(user.id).catch(() => []),
       file.arrayBuffer(),
     ]);
 
@@ -45,6 +46,7 @@ export async function POST(req) {
       apiKey,
       model,
       mode,
+      customRules,
     });
 
     const transactions = parsed.transactions.map((tx) => ({

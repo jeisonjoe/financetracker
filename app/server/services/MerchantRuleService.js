@@ -391,19 +391,45 @@ export class MerchantRuleService {
       cleaned.note = this.titleCase(row.note);
     }
 
-    // 1. Check custom user rules first (configured in user preferences)
-    for (const rule of customRules || []) {
-      if (!rule?.pattern) continue;
-      const regex = typeof rule.pattern === "string" ? new RegExp(rule.pattern, "i") : rule.pattern;
-      const target = rule.matchField === "payee" ? cleaned.payee : `${rawNarration} ${cleaned.payee} ${row.payee || ""}`;
-      if (regex.test(target)) {
+    // 1. Check custom user rules first (configured in user preferences), sorted by priority DESC
+    const activeCustomRules = (customRules || [])
+      .filter((r) => r?.pattern && (r.is_active ?? r.isActive ?? true) !== false)
+      .slice()
+      .sort((a, b) => Number(b.priority ?? 10) - Number(a.priority ?? 10));
+
+    for (const rule of activeCustomRules) {
+      const target =
+        rule.matchField === "payee"
+          ? cleaned.payee
+          : `${rawNarration} ${cleaned.payee} ${row.payee || ""}`;
+      const matchType = String(rule.match_type ?? rule.matchType ?? (rule.pattern instanceof RegExp ? "regex" : "contains")).toLowerCase();
+      let matched = false;
+
+      if (rule.pattern instanceof RegExp) {
+        matched = rule.pattern.test(target);
+      } else if (matchType === "regex") {
+        try {
+          matched = new RegExp(String(rule.pattern), "i").test(target);
+        } catch {
+          matched = false;
+        }
+      } else if (matchType === "exact") {
+        matched = target.trim().toLowerCase() === String(rule.pattern).trim().toLowerCase();
+      } else if (matchType === "starts_with") {
+        matched = target.trim().toLowerCase().startsWith(String(rule.pattern).trim().toLowerCase());
+      } else {
+        matched = target.toLowerCase().includes(String(rule.pattern).trim().toLowerCase());
+      }
+
+      if (matched) {
         return {
           ...cleaned,
           category: rule.category || (cleaned.isSalary ? "Salary" : "Uncategorized"),
           subcategory: rule.subcategory || null,
           type: rule.type || cleaned.type,
-          note: rule.note || cleaned.note,
+          note: rule.default_note || rule.defaultNote || rule.note || cleaned.note,
           payee: rule.payee || cleaned.payee,
+          tags: Array.isArray(rule.tags) ? rule.tags : [],
           matchedRule: rule.name || rule.pattern,
           isMicroSpend: Number(row.amount) <= 200,
         };

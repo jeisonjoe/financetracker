@@ -11,24 +11,26 @@ export class MySqlMerchantRuleRepository extends IMerchantRuleRepository {
   async findAllForUser(userId) {
     await MySqlSchema.ensure();
     const rows = await MySqlClient.query(
-      `SELECT id, user_id, pattern, category, subcategory, payee, default_note, tags, is_active, created_at
+      `SELECT id, user_id, pattern, match_type, priority, category, subcategory, payee, default_note, tags, is_active, created_at
        FROM merchant_rules
        WHERE user_id = ?
-       ORDER BY id DESC`,
+       ORDER BY priority DESC, id DESC`,
       [userId]
     );
     return rows.map((row) => new MerchantRuleEntity(row));
   }
 
-  async create(userId, { pattern, category, subcategory = null, payee = null, defaultNote = null, tags = [], isActive = true }) {
+  async create(userId, { pattern, matchType = "contains", priority = 10, category, subcategory = null, payee = null, defaultNote = null, tags = [], isActive = true }) {
     await MySqlSchema.ensure();
     const tagsJson = Array.isArray(tags) ? JSON.stringify(tags) : null;
     const result = await MySqlClient.execute(
-      `INSERT INTO merchant_rules (user_id, pattern, category, subcategory, payee, default_note, tags, is_active)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO merchant_rules (user_id, pattern, match_type, priority, category, subcategory, payee, default_note, tags, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         userId,
         String(pattern).trim(),
+        String(matchType || "contains").trim(),
+        Number.isFinite(Number(priority)) ? Math.round(Number(priority)) : 10,
         String(category).trim(),
         subcategory ? String(subcategory).trim() : null,
         payee ? String(payee).trim() : null,
@@ -39,7 +41,7 @@ export class MySqlMerchantRuleRepository extends IMerchantRuleRepository {
     );
 
     const rows = await MySqlClient.query(
-      "SELECT id, user_id, pattern, category, subcategory, payee, default_note, tags, is_active, created_at FROM merchant_rules WHERE id = ? LIMIT 1",
+      "SELECT id, user_id, pattern, match_type, priority, category, subcategory, payee, default_note, tags, is_active, created_at FROM merchant_rules WHERE id = ? LIMIT 1",
       [result.insertId]
     );
     return new MerchantRuleEntity(rows[0]);
@@ -53,6 +55,14 @@ export class MySqlMerchantRuleRepository extends IMerchantRuleRepository {
     if (patch.pattern !== undefined) {
       updates.push("pattern = ?");
       params.push(String(patch.pattern).trim());
+    }
+    if (patch.matchType !== undefined || patch.match_type !== undefined) {
+      updates.push("match_type = ?");
+      params.push(String(patch.matchType ?? patch.match_type ?? "contains").trim());
+    }
+    if (patch.priority !== undefined) {
+      updates.push("priority = ?");
+      params.push(Number.isFinite(Number(patch.priority)) ? Math.round(Number(patch.priority)) : 10);
     }
     if (patch.category !== undefined) {
       updates.push("category = ?");
@@ -83,7 +93,7 @@ export class MySqlMerchantRuleRepository extends IMerchantRuleRepository {
 
     if (updates.length === 0) {
       const rows = await MySqlClient.query(
-        "SELECT id, user_id, pattern, category, subcategory, payee, default_note, tags, is_active, created_at FROM merchant_rules WHERE id = ? AND user_id = ? LIMIT 1",
+        "SELECT id, user_id, pattern, match_type, priority, category, subcategory, payee, default_note, tags, is_active, created_at FROM merchant_rules WHERE id = ? AND user_id = ? LIMIT 1",
         [id, userId]
       );
       if (!rows.length) throw new NotFoundError("Rule not found");
@@ -100,7 +110,7 @@ export class MySqlMerchantRuleRepository extends IMerchantRuleRepository {
     }
 
     const rows = await MySqlClient.query(
-      "SELECT id, user_id, pattern, category, subcategory, payee, default_note, tags, is_active, created_at FROM merchant_rules WHERE id = ? LIMIT 1",
+      "SELECT id, user_id, pattern, match_type, priority, category, subcategory, payee, default_note, tags, is_active, created_at FROM merchant_rules WHERE id = ? LIMIT 1",
       [id]
     );
     return new MerchantRuleEntity(rows[0]);

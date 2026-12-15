@@ -1,5 +1,7 @@
 import { ValidationError, NotFoundError } from "../domain/errors.js";
 
+const VALID_MATCH_TYPES = new Set(["contains", "regex", "exact", "starts_with"]);
+
 /**
  * Application service for user-configurable merchant auto-categorization rules.
  */
@@ -21,8 +23,22 @@ export class RuleService {
       throw new ValidationError("Category is required");
     }
 
+    const rawMatchType = String(body.match_type ?? body.matchType ?? "contains").trim().toLowerCase();
+    const matchType = VALID_MATCH_TYPES.has(rawMatchType) ? rawMatchType : "contains";
+    const priority = Number.isFinite(Number(body.priority)) ? Math.round(Number(body.priority)) : 10;
+
+    if (matchType === "regex") {
+      try {
+        new RegExp(String(body.pattern).trim(), "i");
+      } catch {
+        throw new ValidationError("Invalid regular expression pattern");
+      }
+    }
+
     const created = await this.merchantRuleRepo.create(userId, {
       pattern: String(body.pattern).trim(),
+      matchType,
+      priority,
       category: String(body.category).trim(),
       subcategory: body.subcategory ? String(body.subcategory).trim() : null,
       payee: body.payee ? String(body.payee).trim() : null,

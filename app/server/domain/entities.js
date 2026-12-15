@@ -433,6 +433,8 @@ export class MerchantRuleEntity {
     this.id = row.id !== undefined && row.id !== null ? String(row.id) : null;
     this.userId = row.user_id ? String(row.user_id) : null;
     this.pattern = String(row.pattern || "");
+    this.matchType = String(row.match_type ?? row.matchType ?? "contains");
+    this.priority = Number(row.priority ?? 10);
     this.category = String(row.category || "Uncategorized");
     this.subcategory = row.subcategory ? String(row.subcategory) : null;
     this.payee = row.payee ? String(row.payee) : null;
@@ -449,6 +451,8 @@ export class MerchantRuleEntity {
       id: this.id,
       user_id: this.userId,
       pattern: this.pattern,
+      match_type: this.matchType,
+      priority: this.priority,
       category: this.category,
       subcategory: this.subcategory,
       payee: this.payee,

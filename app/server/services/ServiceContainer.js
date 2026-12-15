@@ -18,7 +18,10 @@ export class ServiceContainer {
     return {
       provider: repos.provider,
       authService: new AuthService(repos.authProvider),
-      transactionService: new TransactionService(repos.transactionRepo),
+      transactionService: new TransactionService(
+        repos.transactionRepo,
+        repos.merchantRuleRepo
+      ),
       categoryService: new CategoryService(repos.categoryRepo, repos.transactionRepo),
       walletService: new WalletService(repos.walletRepo),
       analyticsService: new AnalyticsService(
