@@ -14,7 +14,7 @@ import {
 } from "@/app/hooks/useFinanceData";
 import { getCurrencySymbol } from "@/app/utils/currencyFormat";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BiCalendar, BiPlus, BiTime, BiTrash } from "react-icons/bi";
+import { BiCalendar, BiPaperclip, BiPlus, BiTime, BiTrash } from "react-icons/bi";
 import { toast } from "sonner";
 
 const LAST_WALLET_STORAGE_KEY = "fintrack:lastWallet";
@@ -85,6 +85,9 @@ export default function AddTransactionSidebar(props) {
 
   // Rule creation prompt
   const [rememberRule, setRememberRule] = useState(false);
+
+  // Receipt attachment
+  const [receipt, setReceipt] = useState(null);
 
   const filteredCategories = useMemo(() => {
     return rawCategories.filter((c) => {
@@ -159,6 +162,7 @@ export default function AddTransactionSidebar(props) {
 
       const txTags = transaction.tags || meta.tags || [];
       setTags(Array.isArray(txTags) ? txTags : []);
+      setReceipt(meta.receipt || transaction.receipt || null);
 
       const txSplits = transaction.splits || meta.splits || [];
       if (Array.isArray(txSplits) && txSplits.length > 0) {
@@ -180,6 +184,7 @@ export default function AddTransactionSidebar(props) {
       setSplitPerson("");
       setSplitType("lent");
       setTags(initialValues?.tags || []);
+      setReceipt(null);
       setHasCategorySplits(false);
       setCategorySplits([]);
 
@@ -332,6 +337,7 @@ export default function AddTransactionSidebar(props) {
         split_type: isSplit ? splitType : null,
         tags: tags.map((t) => t.replace(/^#/, "").trim()).filter(Boolean),
         splits: hasCategorySplits ? categorySplits : [],
+        ...(receipt ? { receipt } : {}),
         ...(initialValues?.recurring_id
           ? { recurring_id: String(initialValues.recurring_id) }
           : {}),
@@ -729,6 +735,61 @@ export default function AddTransactionSidebar(props) {
               className="bg-transparent text-xs text-ink-primary placeholder:text-ink-placeholder focus:outline-none flex-1 min-w-[120px] px-1 py-0.5"
             />
           </div>
+        </div>
+
+        {/* Receipt Attachment */}
+        <div className="flex flex-col gap-2">
+          <label className="text-xs font-normal text-ink-subtle pl-1">
+            Receipt / Attachment (optional)
+          </label>
+          {receipt ? (
+            <div className="flex items-center justify-between gap-2 bg-surface-elevated border border-line-subtle rounded-xl px-3.5 py-2.5 text-xs">
+              <a
+                href={receipt.dataUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 text-ink-primary hover:underline truncate"
+              >
+                <BiPaperclip size={15} className="shrink-0 text-ink-muted" />
+                <span className="truncate">{receipt.name}</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setReceipt(null)}
+                className="text-ink-subtle hover:text-red-100 cursor-pointer shrink-0"
+                title="Remove receipt"
+              >
+                <BiTrash size={14} />
+              </button>
+            </div>
+          ) : (
+            <label className="flex items-center gap-2 bg-surface-elevated hover:bg-surface-hover border border-dashed border-line rounded-xl px-3.5 py-2.5 text-xs text-ink-muted cursor-pointer transition-colors">
+              <BiPaperclip size={15} />
+              <span>Attach receipt image or PDF (max 1.5 MB)</span>
+              <input
+                type="file"
+                accept="image/*,application/pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  if (file.size > 1.5 * 1024 * 1024) {
+                    toast.error("Receipt file must be under 1.5 MB");
+                    return;
+                  }
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    setReceipt({
+                      name: file.name,
+                      type: file.type,
+                      dataUrl: String(reader.result || ""),
+                    });
+                  };
+                  reader.readAsDataURL(file);
+                }}
+              />
+            </label>
+          )}
         </div>
 
         {/* Auto-categorization rule reminder */}

@@ -1,15 +1,18 @@
 import { ValidationError } from "../domain/errors.js";
 import { MerchantRuleService } from "./MerchantRuleService.js";
 
+const roundMoney = (val) => Math.round(Number(val) * 100) / 100;
+
 /**
  * Application service for transaction CRUD and bulk import operations.
  */
 export class TransactionService {
-  constructor(transactionRepo) {
+  constructor(transactionRepo, merchantRuleRepo = null) {
     this.transactionRepo = transactionRepo;
+    this.merchantRuleRepo = merchantRuleRepo;
   }
 
-  normalizePayload(body) {
+  normalizePayload(body, customRules = []) {
     const amount = Number(body.amount);
     if (!Number.isFinite(amount) || amount <= 0) {
       throw new ValidationError("Amount must be greater than zero");
@@ -56,7 +59,7 @@ export class TransactionService {
 
       return {
         type: "transfer",
-        amount: Math.round(amount),
+        amount: roundMoney(amount),
         created_at: createdAt.toISOString(),
         transaction,
       };
@@ -65,6 +68,21 @@ export class TransactionService {
     const rawNote = rawMeta.note ?? body.note ?? "";
     const rawPayee = rawMeta.payee ?? body.payee ?? rawNote;
     const cleaned = MerchantRuleService.cleanNarration(rawPayee || rawNote, type);
+
+    const explicitCategory =
+      typeof rawMeta.category === "string"
+        ? rawMeta.category
+        : rawMeta.category?.name || body.category || "";
+    const shouldApplyRules =
+      customRules.length > 0 &&
+      (!explicitCategory || explicitCategory === "Uncategorized");
+
+    const ruleMatch = shouldApplyRules
+      ? MerchantRuleService.categorizeTransaction(
+          { rawNarration: rawNote, payee: rawPayee, note: rawNote, type, amount },
+          { customRules }
+        )
+      : null;
 
     const isSplit = Boolean(rawMeta.is_split ?? body.is_split ?? cleaned.isSplit);
     const splitPerson = rawMeta.split_person ?? body.split_person ?? cleaned.splitPerson ?? null;
@@ -76,11 +94,13 @@ export class TransactionService {
 
     // Tags
     const rawTags = rawMeta.tags ?? body.tags ?? [];
-    const tags = Array.isArray(rawTags)
+    const baseTags = Array.isArray(rawTags)
       ? rawTags.map((t) => String(t).trim().replace(/^#/, "")).filter(Boolean)
       : typeof rawTags === "string"
       ? rawTags.split(",").map((t) => t.trim().replace(/^#/, "")).filter(Boolean)
       : [];
+    const ruleTags = Array.isArray(ruleMatch?.tags) ? ruleMatch.tags : [];
+    const tags = Array.from(new Set([...baseTags, ...ruleTags]));
 
     // Multi-category splits
     const rawSplits = rawMeta.splits ?? body.splits ?? [];
@@ -88,7 +108,7 @@ export class TransactionService {
     if (Array.isArray(rawSplits) && rawSplits.length > 0) {
       splits = rawSplits
         .map((s) => {
-          const splitAmount = Math.round(Number(s.amount) || 0);
+          const splitAmount = roundMoney(Number(s.amount) || 0);
           const splitCatName =
             typeof s.category === "string"
               ? s.category
@@ -109,10 +129,10 @@ export class TransactionService {
         .filter((s) => s.amount > 0);
 
       if (splits.length > 0) {
-        const splitSum = splits.reduce((sum, s) => sum + s.amount, 0);
-        if (Math.abs(splitSum - Math.round(amount)) > 1) {
+        const splitSum = roundMoney(splits.reduce((sum, s) => sum + s.amount, 0));
+        if (Math.abs(splitSum - roundMoney(amount)) > 0.02) {
           throw new ValidationError(
-            `Sum of splits (${splitSum}) does not match total amount (${Math.round(amount)})`
+            `Sum of splits (${splitSum}) does not match total amount (${roundMoney(amount)})`
           );
         }
       }
@@ -121,23 +141,47 @@ export class TransactionService {
     const isAdjustment = Boolean(rawMeta.is_adjustment ?? body.is_adjustment ?? false);
     const recurringId = rawMeta.recurring_id ?? body.recurring_id ?? null;
 
-    const categoryName =
-      typeof rawMeta.category === "string"
-        ? rawMeta.category
-        : rawMeta.category?.name ||
-          body.category ||
-          (isReversal ? "Refund / Reversal" : isSalary ? "Salary" : "Uncategorized");
+    const rawReceipt = rawMeta.receipt ?? body.receipt ?? null;
+    let receipt = null;
+    if (rawReceipt && typeof rawReceipt === "object" && rawReceipt.dataUrl) {
+      const dataUrl = String(rawReceipt.dataUrl);
+      if (dataUrl.length > 2_500_000) {
+        throw new ValidationError("Receipt attachment exceeds 1.8 MB limit");
+      }
+      receipt = {
+        name: String(rawReceipt.name || "receipt").slice(0, 120),
+        type: String(rawReceipt.type || "image/png").slice(0, 60),
+        dataUrl,
+      };
+    }
 
-    const rawSubcategory = rawMeta.subcategory ?? body.subcategory ?? null;
+    const categoryName =
+      explicitCategory && explicitCategory !== "Uncategorized"
+        ? explicitCategory
+        : ruleMatch?.matchedRule
+        ? ruleMatch.category
+        : isReversal
+        ? "Refund / Reversal"
+        : isSalary
+        ? "Salary"
+        : "Uncategorized";
+
+    const rawSubcategory = rawMeta.subcategory ?? body.subcategory ?? ruleMatch?.subcategory ?? null;
     const subcategoryName =
       typeof rawSubcategory === "string"
         ? rawSubcategory
         : rawSubcategory?.name || null;
 
+    const resolvedPayee = ruleMatch?.matchedRule && ruleMatch.payee
+      ? ruleMatch.payee
+      : rawPayee
+      ? MerchantRuleService.titleCase(rawPayee)
+      : cleaned.payee;
+
     const transaction = {
       ...rawMeta,
-      note: rawNote || cleaned.note,
-      payee: rawPayee ? MerchantRuleService.titleCase(rawPayee) : cleaned.payee,
+      note: rawNote || (ruleMatch?.matchedRule ? ruleMatch.note : cleaned.note),
+      payee: resolvedPayee,
       time: rawMeta.time ?? body.time ?? "",
       category: { key: categoryName, name: categoryName },
       ...(subcategoryName
@@ -155,11 +199,12 @@ export class TransactionService {
       splits,
       is_adjustment: isAdjustment,
       ...(recurringId ? { recurring_id: String(recurringId) } : {}),
+      ...(receipt ? { receipt } : {}),
     };
 
     return {
       type: isReversal || isSalary ? "income" : type,
-      amount: Math.round(amount),
+      amount: roundMoney(amount),
       created_at: createdAt.toISOString(),
       transaction,
     };
@@ -175,7 +220,16 @@ export class TransactionService {
   }
 
   async create(userId, body) {
-    const normalized = this.normalizePayload(body);
+    let customRules = [];
+    if (this.merchantRuleRepo) {
+      try {
+        const rules = await this.merchantRuleRepo.findAllForUser(userId);
+        customRules = rules.map((r) => (typeof r.toJSON === "function" ? r.toJSON() : r));
+      } catch {
+        customRules = [];
+      }
+    }
+    const normalized = this.normalizePayload(body, customRules);
     const created = await this.transactionRepo.create(userId, normalized);
     return created.toJSON();
   }
@@ -197,6 +251,59 @@ export class TransactionService {
       throw new ValidationError("No transactions provided for import");
     }
     return this.transactionRepo.bulkUpsertByExternalId(userId, transactions);
+  }
+
+  async bulkAction(userId, { action, ids = [], patch = {} } = {}) {
+    if (!Array.isArray(ids) || ids.length === 0) {
+      throw new ValidationError("No transaction IDs selected");
+    }
+    const uniqueIds = Array.from(new Set(ids.map((id) => String(id).trim()).filter(Boolean)));
+
+    if (action === "delete") {
+      let deleted = 0;
+      for (const id of uniqueIds) {
+        await this.transactionRepo.delete(id, userId);
+        deleted += 1;
+      }
+      return { action: "delete", count: deleted };
+    }
+
+    if (action === "update") {
+      const idSet = new Set(uniqueIds);
+      const all = await this.transactionRepo.findInDateRange(userId, null, null, null);
+      const targets = (all || []).filter((tx) => idSet.has(String(tx.id)));
+      let updated = 0;
+
+      for (const existing of targets) {
+        const meta = existing.meta || existing.transaction || {};
+        const nextCategory = patch.category ? String(patch.category).trim() : null;
+        const addTags = Array.isArray(patch.addTags)
+          ? patch.addTags.map((t) => String(t).trim().replace(/^#/, "")).filter(Boolean)
+          : [];
+        const existingTags = Array.isArray(meta.tags) ? meta.tags : [];
+        const mergedTags = addTags.length > 0
+          ? Array.from(new Set([...existingTags, ...addTags]))
+          : existingTags;
+
+        const nextMeta = {
+          ...meta,
+          ...(nextCategory ? { category: { key: nextCategory, name: nextCategory } } : {}),
+          ...(addTags.length > 0 ? { tags: mergedTags } : {}),
+          ...(patch.settled !== undefined ? { settled: Boolean(patch.settled) } : {}),
+        };
+
+        await this.transactionRepo.update(existing.id, userId, {
+          type: existing.type,
+          amount: existing.amount,
+          created_at: existing.createdAt,
+          transaction: nextMeta,
+        });
+        updated += 1;
+      }
+      return { action: "update", count: updated };
+    }
+
+    throw new ValidationError("Unsupported bulk action");
   }
 
   async getExistingExternalIds(userId) {

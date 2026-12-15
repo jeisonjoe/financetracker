@@ -118,10 +118,16 @@ export function useTransactionMutations() {
     onSuccess: invalidateAll,
   });
 
+  const bulkActionTransactions = useMutation({
+    mutationFn: (payload) => TransactionApi.bulkAction(payload),
+    onSuccess: invalidateAll,
+  });
+
   return {
     createTransaction,
     updateTransaction,
     deleteTransaction,
+    bulkActionTransactions,
     invalidateAll,
   };
 }
@@ -236,6 +242,11 @@ export function usePlanningMutations() {
     onSuccess: invalidateWithTransactions,
   });
 
+  const processAllDueRecurring = useMutation({
+    mutationFn: () => PlanningApi.processAllDueRecurring(),
+    onSuccess: invalidateWithTransactions,
+  });
+
   const deleteRecurring = useMutation({
     mutationFn: (id) => PlanningApi.deleteRecurring(id),
     onSuccess: invalidatePlanning,
@@ -254,6 +265,7 @@ export function usePlanningMutations() {
     createRecurring,
     updateRecurring,
     processRecurring,
+    processAllDueRecurring,
     deleteRecurring,
     recordRepayment,
   };

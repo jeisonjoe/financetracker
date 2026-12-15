@@ -2,9 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { BiCopy, BiEdit, BiSearch, BiTag, BiTrash } from "react-icons/bi";
+import { BiCopy, BiDownload, BiEdit, BiSearch, BiTag, BiTrash } from "react-icons/bi";
 import { toast } from "sonner";
 import { cFormat } from "@/app/utils/currencyFormat";
+import {
+  exportTransactionsAsCsv,
+  exportTransactionsAsJson,
+  exportTransactionsAsXlsx,
+} from "@/app/utils/exportTransactions";
 import { useRhsSidebarStore } from "@/app/store/RhsSidebarStore";
 import {
   useCategoriesQuery,
@@ -99,6 +104,8 @@ export default function TransactionsWidget({
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const [bulkDeleteModalOpen, setBulkDeleteModalOpen] = useState(false);
+  const [bulkTagInput, setBulkTagInput] = useState("");
+  const [exportOpen, setExportOpen] = useState(false);
 
   useEffect(() => {
     if (urlCategory && urlCategory !== categoryFilter) {
@@ -107,7 +114,7 @@ export default function TransactionsWidget({
   }, [urlCategory]);
 
   const { open } = useRhsSidebarStore();
-  const { deleteTransaction } = useTransactionMutations();
+  const { deleteTransaction, bulkActionTransactions } = useTransactionMutations();
   const { data: wallets = [] } = useWalletsQuery();
   const { data: categories = [] } = useCategoriesQuery();
   const { user } = useAuth();
@@ -204,9 +211,7 @@ export default function TransactionsWidget({
     setBulkDeleting(true);
     try {
       const ids = Array.from(selectedIds);
-      for (const id of ids) {
-        await deleteTransaction.mutateAsync(id);
-      }
+      await bulkActionTransactions.mutateAsync({ action: "delete", ids });
       toast.success(`Deleted ${ids.length} transactions`);
       setSelectedIds(new Set());
     } catch (err) {
@@ -215,6 +220,72 @@ export default function TransactionsWidget({
       setBulkDeleting(false);
       setBulkDeleteModalOpen(false);
     }
+  };
+
+  const handleBulkCategoryChange = async (catName) => {
+    if (!catName || selectedIds.size === 0) return;
+    try {
+      const ids = Array.from(selectedIds);
+      await bulkActionTransactions.mutateAsync({
+        action: "update",
+        ids,
+        patch: { category: catName },
+      });
+      toast.success(`Updated category to "${catName}" for ${ids.length} items`);
+      setSelectedIds(new Set());
+    } catch (err) {
+      toast.error(err.message || "Failed to update category");
+    }
+  };
+
+  const handleBulkAddTag = async (e) => {
+    e.preventDefault();
+    const clean = bulkTagInput.trim().replace(/^#/, "");
+    if (!clean || selectedIds.size === 0) return;
+    try {
+      const ids = Array.from(selectedIds);
+      await bulkActionTransactions.mutateAsync({
+        action: "update",
+        ids,
+        patch: { addTags: [clean] },
+      });
+      toast.success(`Added #${clean} to ${ids.length} items`);
+      setBulkTagInput("");
+      setSelectedIds(new Set());
+    } catch (err) {
+      toast.error(err.message || "Failed to add tag");
+    }
+  };
+
+  const handleBulkMarkSettled = async () => {
+    if (selectedIds.size === 0) return;
+    try {
+      const ids = Array.from(selectedIds);
+      await bulkActionTransactions.mutateAsync({
+        action: "update",
+        ids,
+        patch: { settled: true },
+      });
+      toast.success(`Marked ${ids.length} items as settled`);
+      setSelectedIds(new Set());
+    } catch (err) {
+      toast.error(err.message || "Failed to mark settled");
+    }
+  };
+
+  const handleExport = async (format) => {
+    const exportList =
+      selectedIds.size > 0 ? items.filter((i) => selectedIds.has(i.id)) : items;
+    if (exportList.length === 0) {
+      toast.error("No transactions to export");
+      return;
+    }
+    const stamp = new Date().toISOString().slice(0, 10);
+    if (format === "csv") exportTransactionsAsCsv(exportList, `fintrack-${stamp}.csv`);
+    else if (format === "xlsx") await exportTransactionsAsXlsx(exportList, `fintrack-${stamp}.xlsx`);
+    else exportTransactionsAsJson(exportList, `fintrack-${stamp}.json`);
+    toast.success(`Exported ${exportList.length} transactions (${format.toUpperCase()})`);
+    setExportOpen(false);
   };
 
   const handleDuplicate = (item) => {
@@ -389,11 +460,49 @@ export default function TransactionsWidget({
                 />
               </div>
             )}
+
+            {!compact && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setExportOpen((p) => !p)}
+                  className="inline-flex items-center gap-1.5 bg-surface border border-line-subtle hover:bg-surface-hover text-xs sm:text-sm text-ink-body px-3.5 py-2 rounded-full cursor-pointer transition-colors"
+                >
+                  <BiDownload size={15} />
+                  <span>Export</span>
+                </button>
+                {exportOpen && (
+                  <div className="absolute right-0 mt-1.5 w-36 bg-surface-elevated border border-line rounded-xl p-1 z-30 flex flex-col">
+                    <button
+                      type="button"
+                      onClick={() => handleExport("csv")}
+                      className="text-left px-3 py-1.5 text-xs text-ink-body hover:bg-tint-hover rounded-lg cursor-pointer"
+                    >
+                      CSV (.csv)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleExport("xlsx")}
+                      className="text-left px-3 py-1.5 text-xs text-ink-body hover:bg-tint-hover rounded-lg cursor-pointer"
+                    >
+                      Excel (.xlsx)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleExport("json")}
+                      className="text-left px-3 py-1.5 text-xs text-ink-body hover:bg-tint-hover rounded-lg cursor-pointer"
+                    >
+                      JSON (.json)
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
         {selectedIds.size > 0 && (
-          <div className="flex items-center justify-between bg-surface border border-line-subtle px-3.5 py-2 rounded-xl text-xs sm:text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-surface border border-line-subtle px-3.5 py-2.5 rounded-xl text-xs sm:text-sm">
             <div className="flex items-center gap-2">
               <span className="font-medium text-ink-primary">
                 {selectedIds.size} selected
@@ -406,19 +515,58 @@ export default function TransactionsWidget({
                 {selectedIds.size === items.length ? "Deselect all" : "Select all"}
               </button>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="w-40">
+                <Dropdown
+                  ariaLabel="Bulk set category"
+                  options={categories
+                    .filter((c) => !c.parent_id && !c.parentId)
+                    .map((c) => ({ key: c.name, name: c.name }))}
+                  value={{ key: "", name: "Set Category" }}
+                  onChange={(opt) => handleBulkCategoryChange(opt.key)}
+                  triggerClass="w-full flex items-center justify-between gap-1 bg-surface-elevated border border-line-subtle hover:bg-surface-hover text-xs text-ink-body px-3 py-1.5 rounded-full cursor-pointer"
+                />
+              </div>
+
+              <form onSubmit={handleBulkAddTag} className="flex items-center gap-1">
+                <input
+                  type="text"
+                  value={bulkTagInput}
+                  onChange={(e) => setBulkTagInput(e.target.value)}
+                  placeholder="+ Add tag"
+                  className="w-24 bg-surface-elevated border border-line-subtle rounded-full px-3 py-1.5 text-xs text-ink-primary placeholder:text-ink-placeholder focus:outline-none"
+                />
+                {bulkTagInput.trim() && (
+                  <button
+                    type="submit"
+                    className="px-2.5 py-1.5 rounded-full bg-tint hover:bg-tint-active text-xs text-ink-primary cursor-pointer"
+                  >
+                    Apply
+                  </button>
+                )}
+              </form>
+
+              <button
+                type="button"
+                onClick={handleBulkMarkSettled}
+                disabled={bulkActionTransactions.isPending}
+                className="px-3 py-1.5 rounded-full bg-surface-elevated hover:bg-surface-hover border border-line-subtle text-ink-body text-xs cursor-pointer transition-colors"
+              >
+                Mark Settled
+              </button>
+
               <button
                 type="button"
                 onClick={() => setBulkDeleteModalOpen(true)}
                 className="px-3 py-1.5 rounded-full bg-red-10 hover:bg-red-20 text-red-100 text-xs font-normal cursor-pointer flex items-center gap-1 transition-colors"
               >
                 <BiTrash size={13} />
-                <span>Delete Selected</span>
+                <span>Delete</span>
               </button>
               <button
                 type="button"
                 onClick={handleClearSelection}
-                className="px-2.5 py-1 text-xs text-ink-subtle hover:text-ink-primary cursor-pointer"
+                className="px-2 py-1 text-xs text-ink-subtle hover:text-ink-primary cursor-pointer"
               >
                 Cancel
               </button>

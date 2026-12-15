@@ -82,6 +82,7 @@ export const TransactionApi = {
   create: (payload) => http.post("/api/transactions", payload),
   update: (id, payload) => http.patch(`/api/transactions/${id}`, payload),
   remove: (id) => http.delete(`/api/transactions/${id}`),
+  bulkAction: (payload) => http.post("/api/transactions/bulk", payload),
   previewImport: () => http.get("/api/import-data"),
   bulkSave: (transactions) => http.post("/api/save-transactions", { transactions }),
 };
@@ -125,6 +126,8 @@ export const PlanningApi = {
   updateRecurring: (id, payload) => http.patch(`/api/planning/recurring/${id}`, payload),
   processRecurring: (id, action = "log") =>
     http.post(`/api/planning/recurring/${id}`, { action }),
+  processAllDueRecurring: () =>
+    http.post("/api/planning/recurring", { action: "process_due" }),
   deleteRecurring: (id) => http.delete(`/api/planning/recurring/${id}`),
   recordRepayment: (payload) => http.post("/api/planning/debts/repay", payload),
 };
