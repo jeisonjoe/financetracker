@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 
 export async function updateSection(request) {
     let res = NextResponse.next({ request });
-    const supabase = supabase.createServerClient(
+    const supabase = createServerClient(
         process.env.NEXT_PUBLIC_SUPABASE_PROJECT_URL,
         process.env.NEXT_PUBLIC_SUPABASE_API_KEY, {
         cookies: {

@@ -6,6 +6,13 @@ import { GooglePayParser } from "@/app/lib/import/GooglePayParser";
 
 export async function GET() {
   return ApiController.handle(async () => {
+    if (process.env.NODE_ENV === "production") {
+      return NextResponse.json(
+        { error: "Local filesystem import is disabled in production" },
+        { status: 403 }
+      );
+    }
+
     const filePath = path.join(process.cwd(), "app/dataImports/My Activity.html");
 
     if (!fs.existsSync(filePath)) {

@@ -154,9 +154,12 @@ export class MySqlAuthProvider extends IAuthProvider {
       [resetToken, expiresAt, rows[0].id]
     );
 
-    const resetUrl = origin
-      ? `${origin}/reset-password?token=${resetToken}`
-      : `/reset-password?token=${resetToken}`;
+    const isDev = process.env.NODE_ENV !== "production";
+    const resetUrl = isDev
+      ? origin
+        ? `${origin}/reset-password?token=${resetToken}`
+        : `/reset-password?token=${resetToken}`
+      : null;
 
     return { sent: true, resetUrl };
   }

@@ -79,10 +79,15 @@ export class DatabaseConfig {
   }
 
   static getJwtSecret() {
-    const secret =
-      process.env.AUTH_JWT_SECRET ||
-      process.env.NEXT_PUBLIC_SUPABASE_API_KEY ||
-      "fintrack-local-development-secret-key-change-me";
+    const secret = process.env.AUTH_JWT_SECRET;
+    if (!secret) {
+      if (process.env.NODE_ENV === "production") {
+        throw new DatabaseConfigurationError(
+          "Missing AUTH_JWT_SECRET environment variable in production."
+        );
+      }
+      return new TextEncoder().encode("fintrack-local-development-secret-key-change-me");
+    }
     return new TextEncoder().encode(secret);
   }
 }
