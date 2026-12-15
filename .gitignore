@@ -43,3 +43,13 @@ yarn-error.log*
 next-env.d.ts
 
 /app/generated/prisma
+
+# personal imports & local debug scripts
+/app/dataImports/
+/check-env.js
+/count-statuses.js
+/debug-date.js
+/debug-match.js
+/fix-wallets.js
+/test-db.js
+/test-direct.js
