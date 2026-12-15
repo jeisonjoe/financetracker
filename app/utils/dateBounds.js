@@ -181,3 +181,25 @@ export function getPeriodDateBounds(period = "this_month") {
     isCustom: false,
   };
 }
+
+export function getPeriodLabel(period = "this_month") {
+  return getPeriodDateBounds(period).label;
+}
+
+/**
+ * Converts a period string into Date bounds { start, end, startDate, endDate, isCustom, label }
+ * for server-side analytics and filtering.
+ */
+export function getPeriodStartEnd(period = "this_month") {
+  const bounds = getPeriodDateBounds(period);
+  const start = bounds.startDate ? new Date(`${bounds.startDate}T00:00:00.000`) : null;
+  const end = bounds.endDate ? new Date(`${bounds.endDate}T23:59:59.999`) : null;
+  return {
+    start: start && !Number.isNaN(start.getTime()) ? start : null,
+    end: end && !Number.isNaN(end.getTime()) ? end : null,
+    startDate: bounds.startDate,
+    endDate: bounds.endDate,
+    isCustom: bounds.isCustom,
+    label: bounds.label,
+  };
+}

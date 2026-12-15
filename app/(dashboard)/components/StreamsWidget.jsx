@@ -63,7 +63,7 @@ function CardNetworkLogo({ type = "card", name = "" }) {
 
   if (isCash) {
     return (
-      <span className="text-[10px] font-mono tracking-wider text-ink-muted/80 uppercase px-2 py-0.5 rounded bg-white/5 border border-white/10">
+      <span className="text-[10px] font-mono text-ink-muted/80 px-2 py-0.5 rounded bg-white/5 border border-white/10">
         Cash
       </span>
     );
@@ -71,7 +71,7 @@ function CardNetworkLogo({ type = "card", name = "" }) {
 
   if (isVisa) {
     return (
-      <span className="text-sm font-semibold italic text-sky-400 tracking-wider">
+      <span className="text-sm font-semibold italic text-sky-400">
         VISA
       </span>
     );
@@ -79,7 +79,7 @@ function CardNetworkLogo({ type = "card", name = "" }) {
 
   if (isRupay) {
     return (
-      <span className="text-xs font-semibold text-orange-400 tracking-wide">
+      <span className="text-xs font-semibold text-orange-400">
         RuPay<span className="text-[9px] text-green-400 ml-0.5">▶</span>
       </span>
     );
@@ -88,8 +88,8 @@ function CardNetworkLogo({ type = "card", name = "" }) {
   // Default: Mastercard interlocking dual circles
   return (
     <div className="flex items-center" aria-hidden="true">
-      <span className="w-5 h-5 rounded-full bg-[#EB001B] inline-block opacity-90 shadow-sm" />
-      <span className="w-5 h-5 rounded-full bg-[#F79E1B] -ml-2 inline-block opacity-90 mix-blend-screen shadow-sm" />
+      <span className="w-5 h-5 rounded-full bg-[#EB001B] inline-block opacity-90" />
+      <span className="w-5 h-5 rounded-full bg-[#F79E1B] -ml-2 inline-block opacity-90 mix-blend-screen" />
     </div>
   );
 }
