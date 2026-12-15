@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import {
   BiCheckCircle,
+  BiCopy,
   BiHistory,
   BiPlus,
   BiSearch,
@@ -71,6 +72,7 @@ export default function DebtsSection({ planning, currency }) {
 
   // Repayment Modal state
   const [repayModalOpen, setRepayModalOpen] = useState(false);
+  const [repayTargetBalance, setRepayTargetBalance] = useState(0);
   const [repayForm, setRepayForm] = useState({
     person: "",
     amount: "",
@@ -105,14 +107,40 @@ export default function DebtsSection({ planning, currency }) {
   }, [debts.history, selectedContact]);
 
   const openRepayForContact = (contact) => {
+    const absBal = Math.abs(Number(contact.balance) || 0);
+    setRepayTargetBalance(absBal);
     setRepayForm({
       person: contact.name,
-      amount: contact.balance !== 0 ? String(Math.abs(contact.balance)) : "",
+      amount: absBal > 0 ? String(absBal) : "",
       wallet: wallets[0]?.name || "Cash",
       date: new Date().toISOString().slice(0, 10),
       note: `Repayment from ${contact.name}`,
     });
     setRepayModalOpen(true);
+  };
+
+  const handleCopySettlementSummary = async (contact) => {
+    const absBal = Math.abs(Number(contact.balance) || 0);
+    const statusText =
+      contact.balance > 0
+        ? `owes you ${cFormat(absBal, { currency })}`
+        : contact.balance < 0
+        ? `you owe ${cFormat(absBal, { currency })}`
+        : "is settled (0 balance)";
+    const text = [
+      `Settlement summary with ${contact.name}:`,
+      `• Status: ${contact.name} ${statusText}`,
+      `• Total Lent: ${cFormat(contact.lent || 0, { currency })}`,
+      `• Total Borrowed: ${cFormat(contact.borrowed || 0, { currency })}`,
+      `• Settled: ${cFormat(contact.settled || 0, { currency })}`,
+    ].join("\n");
+
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(`Copied settlement summary for ${contact.name}`);
+    } catch {
+      toast.error("Could not copy to clipboard");
+    }
   };
 
   const handleSaveRepayment = async (e) => {
@@ -344,6 +372,15 @@ export default function DebtsSection({ planning, currency }) {
 
                       <button
                         type="button"
+                        onClick={() => handleCopySettlementSummary(contact)}
+                        title="Copy settlement summary"
+                        className="p-1.5 bg-surface-elevated hover:bg-surface-hover border border-line-subtle text-ink-muted hover:text-ink-primary rounded-full cursor-pointer transition-colors"
+                      >
+                        <BiCopy size={14} />
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => openRepayForContact(contact)}
                         className="px-3 py-1.5 bg-tint hover:bg-tint-hover text-ink-primary text-xs rounded-full font-medium cursor-pointer transition-colors"
                       >
@@ -468,7 +505,7 @@ export default function DebtsSection({ planning, currency }) {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs text-ink-subtle">Amount</label>
+              <label className="text-xs text-ink-subtle">Amount (Partial or Full)</label>
               <input
                 type="number"
                 step="any"
@@ -480,6 +517,27 @@ export default function DebtsSection({ planning, currency }) {
                 placeholder="0.00"
                 className="bg-surface-elevated border border-line rounded-xl px-4 py-2.5 text-sm text-ink-primary tabular-nums focus:outline-none focus:border-line-focus"
               />
+              {repayTargetBalance > 0 && (
+                <div className="flex items-center gap-1.5">
+                  {[25, 50, 100].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() =>
+                        setRepayForm((prev) => ({
+                          ...prev,
+                          amount: String(
+                            Math.round(repayTargetBalance * (pct / 100) * 100) / 100
+                          ),
+                        }))
+                      }
+                      className="px-2 py-0.5 rounded-full bg-surface border border-line-subtle hover:bg-tint text-[11px] text-ink-muted cursor-pointer"
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="flex flex-col gap-1.5">

@@ -643,10 +643,29 @@ export class PlanningService {
     };
   }
 
+  async processAllDueRecurring(userId) {
+    const items = await this.recurringRepo.findAllForUser(userId);
+    const todayStr = toIsoDate(new Date());
+    const dueItems = items.filter(
+      (item) => item.isActive && item.nextDueDate && item.nextDueDate <= todayStr
+    );
+
+    const processed = [];
+    for (const item of dueItems) {
+      const result = await this.processRecurringItem(item.id, userId, "log");
+      processed.push(result);
+    }
+
+    return {
+      processedCount: processed.length,
+      items: processed,
+    };
+  }
+
   async recordDebtRepayment(userId, body) {
-    const contact = String(body.contact || "").trim();
+    const contact = String(body.contact ?? body.person ?? "").trim();
     if (!contact) throw new ValidationError("Contact name is required");
-    const amount = Math.round(Number(body.amount) || 0);
+    const amount = Math.round((Number(body.amount) || 0) * 100) / 100;
     if (amount <= 0) throw new ValidationError("Amount must be greater than zero");
     const direction =
       body.direction === "repayment_sent"
@@ -654,6 +673,10 @@ export class PlanningService {
         : "repayment_received";
     const type = direction === "repayment_received" ? "income" : "expense";
     const wallet = String(body.wallet || "Cash").trim();
+    const createdAt = body.date ? new Date(body.date) : new Date();
+    const createdAtIso = Number.isNaN(createdAt.getTime())
+      ? new Date().toISOString()
+      : createdAt.toISOString();
     const note = String(
       body.note ||
         (direction === "repayment_received"
@@ -664,7 +687,7 @@ export class PlanningService {
     const created = await this.transactionRepo.create(userId, {
       type,
       amount,
-      created_at: new Date().toISOString(),
+      created_at: createdAtIso,
       transaction: {
         payee: contact,
         note,

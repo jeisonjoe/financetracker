@@ -91,6 +91,7 @@ export default function RecurringSection({ planning, currency }) {
     createRecurring,
     updateRecurring,
     processRecurring,
+    processAllDueRecurring,
     deleteRecurring,
   } = usePlanningMutations();
   const { data: categories = [] } = useCategoriesQuery();
@@ -316,6 +317,29 @@ export default function RecurringSection({ planning, currency }) {
               Calendar
             </button>
           </div>
+
+          {items.filter((i) => i.is_active && i.days_until_due <= 0).length > 0 && (
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  const res = await processAllDueRecurring.mutateAsync();
+                  toast.success(`Logged ${res.processedCount || 0} due recurring items`);
+                } catch (err) {
+                  toast.error(err.message || "Failed to process due items");
+                }
+              }}
+              disabled={processAllDueRecurring.isPending}
+              className="px-4 py-2.5 bg-surface-elevated hover:bg-surface-hover border border-line-subtle text-ink-primary rounded-full text-sm flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-60"
+            >
+              <BiCheckCircle size={16} className="text-green-100" />
+              <span>
+                {processAllDueRecurring.isPending
+                  ? "Logging..."
+                  : `Log All Due (${items.filter((i) => i.is_active && i.days_until_due <= 0).length})`}
+              </span>
+            </button>
+          )}
 
           <button
             type="button"

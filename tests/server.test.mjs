@@ -129,7 +129,7 @@ test("TransactionService validates inputs and normalizes payload", async () => {
   });
 
   assert.equal(captured.userId, "u1");
-  assert.equal(captured.payload.amount, 200);
+  assert.equal(captured.payload.amount, 199.6);
   assert.equal(created.type, "income");
   assert.equal(created.category, "Salary");
   assert.equal(created.wallet, "SBI Debit Card");
@@ -918,6 +918,125 @@ test("Subcategory hierarchy, individual subcategory budgets, and transaction cat
   });
   assert.equal(petrolMatch.category, "Travel");
   assert.equal(petrolMatch.subcategory, "Petrol & Fuel");
+});
+
+test("Custom merchant rules respect match_type, priority, is_active, and apply in TransactionService", async () => {
+  const customRules = [
+    {
+      pattern: "uber",
+      match_type: "contains",
+      priority: 5,
+      category: "Transport",
+      payee: "Uber Low Priority",
+      tags: ["ride"],
+      is_active: true,
+    },
+    {
+      pattern: "^uber.*airport",
+      match_type: "regex",
+      priority: 20,
+      category: "Travel",
+      payee: "Uber Airport",
+      tags: ["airport", "work"],
+      is_active: true,
+    },
+    {
+      pattern: "disabled_merchant",
+      match_type: "contains",
+      priority: 100,
+      category: "Blocked",
+      is_active: false,
+    },
+  ];
+
+  const highPrio = MerchantRuleService.categorizeTransaction(
+    { rawNarration: "UBER AIRPORT RIDE", amount: 650.455 },
+    { customRules }
+  );
+  assert.equal(highPrio.category, "Travel");
+  assert.equal(highPrio.payee, "Uber Airport");
+  assert.deepEqual(highPrio.tags, ["airport", "work"]);
+
+  const inactiveSkipped = MerchantRuleService.categorizeTransaction(
+    { rawNarration: "DISABLED_MERCHANT TEST", amount: 100 },
+    { customRules }
+  );
+  assert.notEqual(inactiveSkipped.category, "Blocked");
+
+  let captured = null;
+  const fakeTxRepo = {
+    create: async (userId, payload) => {
+      captured = payload;
+      return new TransactionEntity({ id: 99, user_id: userId, ...payload });
+    },
+  };
+  const fakeRuleRepo = {
+    findAllForUser: async () => customRules,
+  };
+
+  const txService = new TransactionService(fakeTxRepo, fakeRuleRepo);
+  const created = await txService.create("u1", {
+    amount: 12.345,
+    type: "expense",
+    note: "Uber airport trip",
+    wallet: "Cash",
+  });
+
+  assert.equal(captured.amount, 12.35);
+  assert.equal(created.category, "Travel");
+  assert.equal(created.payee, "Uber Airport");
+  assert.deepEqual(created.tags, ["airport", "work"]);
+});
+
+test("TransactionService.bulkAction updates category/tags/settled and deletes in batch", async () => {
+  const store = [
+    new TransactionEntity({
+      id: "1",
+      user_id: "u1",
+      type: "expense",
+      amount: 50.25,
+      created_at: "2026-12-01T10:00:00.000Z",
+      transaction: { note: "Coffee", category: { key: "Uncategorized", name: "Uncategorized" }, tags: ["morning"] },
+    }),
+    new TransactionEntity({
+      id: "2",
+      user_id: "u1",
+      type: "expense",
+      amount: 120,
+      created_at: "2026-12-02T10:00:00.000Z",
+      transaction: { note: "Cab", category: { key: "Uncategorized", name: "Uncategorized" }, tags: [] },
+    }),
+  ];
+
+  const fakeRepo = {
+    findInDateRange: async () => store,
+    update: async (id, userId, payload) => {
+      const idx = store.findIndex((s) => String(s.id) === String(id));
+      store[idx] = new TransactionEntity({ id, user_id: userId, ...payload });
+      return store[idx];
+    },
+    delete: async (id) => {
+      const idx = store.findIndex((s) => String(s.id) === String(id));
+      if (idx >= 0) store.splice(idx, 1);
+      return true;
+    },
+  };
+
+  const svc = new TransactionService(fakeRepo);
+  const updateRes = await svc.bulkAction("u1", {
+    action: "update",
+    ids: ["1", "2"],
+    patch: { category: "Food & Dining", addTags: ["work"], settled: true },
+  });
+
+  assert.equal(updateRes.count, 2);
+  assert.equal(store[0].toJSON().category, "Food & Dining");
+  assert.deepEqual(store[0].toJSON().tags, ["morning", "work"]);
+  assert.equal(store[0].meta.settled, true);
+
+  const delRes = await svc.bulkAction("u1", { action: "delete", ids: ["1"] });
+  assert.equal(delRes.count, 1);
+  assert.equal(store.length, 1);
 });
 
 
