@@ -49,7 +49,7 @@ function isDateInRange(target, start, end) {
   return t >= min && t <= max;
 }
 
-export default function PeriodSelector({ value = "this_month", onChange }) {
+export default function PeriodSelector({ value = "this_month", onChange, salaryCycle = null }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
 
@@ -232,8 +232,62 @@ export default function PeriodSelector({ value = "this_month", onChange }) {
 
   const activePresetKey = PRESETS.some((p) => p.key === value) ? value : null;
 
+  const stepPeriod = (dir) => {
+    if (!onChange) return;
+    const now = new Date();
+    let refDate = new Date(now.getFullYear(), now.getMonth(), 1);
+    if (value === "last_month") {
+      refDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    } else if (activeBounds.startDate) {
+      const parsed = parseLocalDate(activeBounds.startDate);
+      if (parsed) refDate = new Date(parsed.getFullYear(), parsed.getMonth(), 1);
+    }
+    const targetMonth = new Date(refDate.getFullYear(), refDate.getMonth() + dir, 1);
+    const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+
+    if (
+      targetMonth.getFullYear() === currentMonthStart.getFullYear() &&
+      targetMonth.getMonth() === currentMonthStart.getMonth()
+    ) {
+      onChange("this_month");
+    } else if (
+      targetMonth.getFullYear() === lastMonthStart.getFullYear() &&
+      targetMonth.getMonth() === lastMonthStart.getMonth()
+    ) {
+      onChange("last_month");
+    } else {
+      const start = toIsoDate(targetMonth);
+      const end = toIsoDate(
+        new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0)
+      );
+      onChange(`custom:${start}_${end}`);
+    }
+  };
+
+  const triggerLabel = useMemo(() => {
+    if (value === "salary_cycle" && salaryCycle?.lastSalaryDate) {
+      const s = formatShortDate(String(salaryCycle.lastSalaryDate).slice(0, 10));
+      const e = formatShortDate(String(salaryCycle.nextSalaryDate || "").slice(0, 10));
+      return e ? `Salary · ${s}–${e}` : `Salary Cycle`;
+    }
+    return activeBounds.label || "Select Period";
+  }, [value, salaryCycle, activeBounds.label]);
+
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative flex items-center gap-1">
+      {value !== "all_time" && (
+        <button
+          type="button"
+          onClick={() => stepPeriod(-1)}
+          aria-label="Previous month"
+          title="Previous month"
+          className="hidden sm:flex p-2 rounded-full bg-surface-elevated hover:bg-surface-hover border border-line-subtle text-ink-muted hover:text-ink-primary transition-colors cursor-pointer"
+        >
+          <BiChevronLeft size={15} />
+        </button>
+      )}
+
       {/* Trigger Button */}
       <button
         type="button"
@@ -244,7 +298,7 @@ export default function PeriodSelector({ value = "this_month", onChange }) {
       >
         <BiCalendar size={16} className="text-ink-secondary shrink-0" />
         <span className="truncate max-w-[150px] sm:max-w-[210px]">
-          {activeBounds.label || "Select Period"}
+          {triggerLabel}
         </span>
         <BiChevronDown
           size={16}
@@ -252,6 +306,18 @@ export default function PeriodSelector({ value = "this_month", onChange }) {
             }`}
         />
       </button>
+
+      {value !== "all_time" && (
+        <button
+          type="button"
+          onClick={() => stepPeriod(1)}
+          aria-label="Next month"
+          title="Next month"
+          className="hidden sm:flex p-2 rounded-full bg-surface-elevated hover:bg-surface-hover border border-line-subtle text-ink-muted hover:text-ink-primary transition-colors cursor-pointer"
+        >
+          <BiChevronRight size={15} />
+        </button>
+      )}
 
       {/* Popover */}
       {open && (

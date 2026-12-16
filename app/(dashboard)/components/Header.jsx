@@ -8,7 +8,7 @@ import AddTransactionSidebar from "./AddTransactionSidebar";
 import QuickAddModal from "./QuickAddModal";
 import { nav, navBottom, ROUTE_TITLES } from "@/app/utils/navItems";
 import { useRhsSidebarStore } from "@/app/store/RhsSidebarStore";
-import { usePlanningOverview } from "@/app/hooks/useFinanceData";
+import { useAnalytics, usePlanningOverview } from "@/app/hooks/useFinanceData";
 import { useGlobalPeriod } from "@/app/store/PeriodStore";
 import PeriodSelector from "@/app/components/PeriodSelector";
 import RhsSidebar from "@/app/components/RhsSidebar";
@@ -19,6 +19,16 @@ export default function Header({ onOpenMobileNav }) {
   const pathname = usePathname();
   const { data: planning } = usePlanningOverview();
   const { period, setPeriod } = useGlobalPeriod();
+  const { data: analyticsData } = useAnalytics(
+    period === "salary_cycle" ? "salary_cycle" : undefined
+  );
+  const hidePeriodSelector = [
+    "/dashboard/planning",
+    "/dashboard/preferences",
+    "/dashboard/debts",
+    "/import",
+    "/help",
+  ].includes(pathname);
 
   const navItems = [...nav, ...navBottom];
   const currentPath = navItems.find((item) => item.url === pathname);
@@ -79,7 +89,13 @@ export default function Header({ onOpenMobileNav }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <PeriodSelector value={period} onChange={setPeriod} />
+          {!hidePeriodSelector && (
+            <PeriodSelector
+              value={period}
+              onChange={setPeriod}
+              salaryCycle={period === "salary_cycle" ? analyticsData?.salaryCycle : null}
+            />
+          )}
 
           {attentionCount > 0 && (
             <Link

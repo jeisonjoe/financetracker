@@ -13,6 +13,7 @@ import {
 } from "@/app/utils/exportTransactions";
 import { useRhsSidebarStore } from "@/app/store/RhsSidebarStore";
 import {
+  useAnalytics,
   useCategoriesQuery,
   useCategoryMutations,
   useTransactionMutations,
@@ -128,7 +129,18 @@ export default function TransactionsWidget({
   }, [search]);
 
   const { period } = useGlobalPeriod();
-  const dateBounds = useMemo(() => getPeriodDateBounds(period), [period]);
+  const { data: salaryAnalytics } = useAnalytics(
+    period === "salary_cycle" ? "salary_cycle" : undefined
+  );
+  const dateBounds = useMemo(() => {
+    if (period === "salary_cycle" && salaryAnalytics?.salaryCycle?.lastSalaryDate) {
+      return {
+        startDate: String(salaryAnalytics.salaryCycle.lastSalaryDate).slice(0, 10),
+        endDate: String(salaryAnalytics.salaryCycle.nextSalaryDate || "").slice(0, 10) || null,
+      };
+    }
+    return getPeriodDateBounds(period);
+  }, [period, salaryAnalytics?.salaryCycle]);
 
   const {
     data,
