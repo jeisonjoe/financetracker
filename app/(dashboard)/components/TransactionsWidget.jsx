@@ -356,13 +356,13 @@ export default function TransactionsWidget({
   return (
     <>
       <div
-        className={`flex flex-col gap-3 rounded-2xl h-full ${
+        className={`flex flex-col gap-3 flex-1 min-h-0 ${
           compact
-            ? "bg-surface-elevated/60 border border-line-faint p-4"
-            : "bg-surface-elevated/50 border border-line-subtle p-5 min-h-[380px]"
+            ? "rounded-2xl bg-surface-elevated/60 border border-line-faint p-4 h-full"
+            : ""
         }`}
       >
-        <div className="flex flex-col gap-2.5">
+        <div className={`flex flex-col gap-2.5 shrink-0 ${!compact ? "pb-3 border-b border-line-faint" : ""}`}>
           <div className="flex flex-wrap justify-between items-center gap-3">
             <div className="flex items-center gap-1.5 text-xs sm:text-sm">
               {filterTabs.map((tab) => {
@@ -617,7 +617,11 @@ export default function TransactionsWidget({
         <div className="grow overflow-y-auto scrollbar-minimal pr-1">
           {Object.entries(groupedData).map(([date, groupItems]) => (
             <div key={date} className="flex flex-col gap-1 py-1.5">
-              <div className="text-ink-subtle text-xs font-normal sticky top-0 bg-surface-elevated/95 backdrop-blur-sm py-1 px-1 rounded flex items-center justify-between">
+              <div
+                className={`text-ink-subtle text-xs font-normal sticky top-0 z-10 py-1.5 px-2 flex items-center justify-between ${
+                  compact ? "bg-surface-elevated" : "bg-surface"
+                }`}
+              >
                 <span>{date}</span>
                 {groupItems.length > 1 && (
                   <span className="text-[11px] text-ink-faint">

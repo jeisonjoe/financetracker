@@ -7,7 +7,7 @@ export const metadata = {
 
 export default function Page() {
   return (
-    <div className="flex flex-col gap-4 h-[calc(100vh-140px)] min-h-[480px]">
+    <div className="flex flex-col flex-1 min-h-0">
       <Suspense fallback={null}>
         <TransactionsWidget showSearch={true} showFilters={true} />
       </Suspense>
