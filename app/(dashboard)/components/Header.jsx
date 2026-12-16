@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BiBell, BiMenu } from "react-icons/bi";
+import { BiBell, BiBoltCircle, BiMenu } from "react-icons/bi";
 import { usePathname } from "next/navigation";
 import AddTransactionSidebar from "./AddTransactionSidebar";
+import QuickAddModal from "./QuickAddModal";
 import { nav, navBottom } from "@/app/utils/navItems";
 import { useRhsSidebarStore } from "@/app/store/RhsSidebarStore";
 import { usePlanningOverview } from "@/app/hooks/useFinanceData";
@@ -14,6 +15,7 @@ import RhsSidebar from "@/app/components/RhsSidebar";
 
 export default function Header({ onOpenMobileNav }) {
   const { open } = useRhsSidebarStore();
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
   const pathname = usePathname();
   const { data: planning } = usePlanningOverview();
   const { period, setPeriod } = useGlobalPeriod();
@@ -40,13 +42,13 @@ export default function Header({ onOpenMobileNav }) {
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        open(AddTransactionSidebar);
+        setQuickAddOpen(true);
         return;
       }
 
       if (!isEditable && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "n") {
         e.preventDefault();
-        open(AddTransactionSidebar);
+        setQuickAddOpen(true);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -99,17 +101,37 @@ export default function Header({ onOpenMobileNav }) {
 
           <button
             type="button"
-            className="px-4 py-2.5 rounded-full bg-surface-elevated hover:bg-surface-hover border border-line text-ink-secondary text-sm font-normal cursor-pointer transition-colors inline-flex items-center gap-2"
-            onClick={() => open(AddTransactionSidebar)}
-            title="Add Transaction (Shortcut: N or Ctrl+K)"
+            className="px-3.5 py-2.5 rounded-full bg-surface hover:bg-surface-hover border border-line-subtle text-ink-secondary text-sm font-normal cursor-pointer transition-colors inline-flex items-center gap-1.5"
+            onClick={() => setQuickAddOpen(true)}
+            title="Quick Add (Shortcut: N or Ctrl+K)"
           >
-            <span>Add Transaction</span>
+            <BiBoltCircle size={15} className="text-accent" />
+            <span className="hidden sm:inline">Quick Add</span>
             <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] rounded bg-tint text-ink-muted font-mono">
               N
             </kbd>
           </button>
+
+          <button
+            type="button"
+            className="px-4 py-2.5 rounded-full bg-surface-elevated hover:bg-surface-hover border border-line text-ink-secondary text-sm font-normal cursor-pointer transition-colors inline-flex items-center gap-2"
+            onClick={() => open(AddTransactionSidebar)}
+          >
+            <span>Add Transaction</span>
+          </button>
         </div>
       </header>
+
+      <QuickAddModal
+        isOpen={quickAddOpen}
+        onClose={() => setQuickAddOpen(false)}
+        onOpenFullForm={(parsed) =>
+          open(
+            AddTransactionSidebar,
+            parsed ? { initialValues: parsed } : undefined
+          )
+        }
+      />
 
       <RhsSidebar />
     </>

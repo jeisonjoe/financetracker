@@ -21,6 +21,7 @@ import { SupabaseAuthProvider } from "../app/server/repositories/supabase/Supaba
 import { SupabaseTransactionRepository } from "../app/server/repositories/supabase/SupabaseTransactionRepository.js";
 import { TransactionService } from "../app/server/services/TransactionService.js";
 import { AnalyticsService } from "../app/server/services/AnalyticsService.js";
+import { evaluateMathExpression, parseQuickAddInput } from "../app/utils/quickAddParser.js";
 import { AuthService } from "../app/server/services/AuthService.js";
 import { CategoryService } from "../app/server/services/CategoryService.js";
 import { WalletService } from "../app/server/services/WalletService.js";
@@ -1117,6 +1118,39 @@ test("AnalyticsService computes period drivers, 6-month trajectory, subscription
   });
   assert.equal(qa.mode, "deterministic");
   assert.ok(qa.answer.includes("Travel"));
+});
+
+test("quickAddParser evaluates math expressions and parses natural-language quick entries", () => {
+  assert.equal(evaluateMathExpression("450+120"), 570);
+  assert.equal(evaluateMathExpression("1200/3"), 400);
+  assert.equal(evaluateMathExpression("(100+50)*2"), 300);
+  assert.equal(evaluateMathExpression("10/0"), null);
+  assert.equal(evaluateMathExpression("alert(1)"), null);
+
+  const wallets = [{ name: "HDFC Savings" }, { name: "Cash" }];
+  const categories = [{ name: "Food & Dining" }, { name: "Travel" }, { name: "Salary" }];
+
+  const coffee = parseQuickAddInput("180 iced coffee #morning", { wallets, categories });
+  assert.equal(coffee.amount, 180);
+  assert.equal(coffee.type, "expense");
+  assert.equal(coffee.category, "Food & Dining");
+  assert.deepEqual(coffee.tags, ["morning"]);
+
+  const splitDinner = parseQuickAddInput("1200/3 dinner split rahul", { wallets, categories });
+  assert.equal(splitDinner.amount, 400);
+  assert.equal(splitDinner.is_split, true);
+  assert.equal(splitDinner.split_person, "Rahul");
+
+  const salary = parseQuickAddInput("+50000 salary via hdfc", { wallets, categories });
+  assert.equal(salary.amount, 50000);
+  assert.equal(salary.type, "income");
+  assert.equal(salary.wallet, "HDFC Savings");
+
+  const transfer = parseQuickAddInput("5000 transfer hdfc to cash", { wallets, categories });
+  assert.equal(transfer.type, "transfer");
+  assert.equal(transfer.amount, 5000);
+  assert.equal(transfer.wallet, "HDFC Savings");
+  assert.equal(transfer.to_wallet, "Cash");
 });
 
 

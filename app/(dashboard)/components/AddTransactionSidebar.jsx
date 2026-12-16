@@ -13,6 +13,7 @@ import {
   useWalletsQuery,
 } from "@/app/hooks/useFinanceData";
 import { getCurrencySymbol } from "@/app/utils/currencyFormat";
+import { evaluateMathExpression } from "@/app/utils/quickAddParser";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BiCalendar, BiPaperclip, BiPlus, BiTime, BiTrash } from "react-icons/bi";
 import { toast } from "sonner";
@@ -274,7 +275,8 @@ export default function AddTransactionSidebar(props) {
   const handleSubmitData = async (e) => {
     if (e) e.preventDefault();
     if (!user) return;
-    if (!data.amount || Number(data.amount) <= 0) {
+    const resolvedAmount = evaluateMathExpression(data.amount) ?? Number(data.amount);
+    if (!resolvedAmount || resolvedAmount <= 0) {
       toast.error("Please enter a valid amount");
       return;
     }
@@ -295,9 +297,9 @@ export default function AddTransactionSidebar(props) {
         (sum, s) => sum + (Number(s.amount) || 0),
         0
       );
-      if (Math.abs(splitSum - Number(data.amount)) > 1) {
+      if (Math.abs(splitSum - resolvedAmount) > 1) {
         toast.error(
-          `Sum of split categories (${splitSum}) must match total amount (${Number(data.amount)})`
+          `Sum of split categories (${splitSum}) must match total amount (${resolvedAmount})`
         );
         return;
       }
@@ -308,7 +310,7 @@ export default function AddTransactionSidebar(props) {
     const transferLabel = `${wallet.name} → ${toWallet.name}`;
     const payload = {
       type,
-      amount: Number(data.amount),
+      amount: resolvedAmount,
       created_at: data.date
         ? new Date(data.date).toISOString()
         : new Date().toISOString(),
@@ -428,16 +430,29 @@ export default function AddTransactionSidebar(props) {
               {currencySymbol}
             </span>
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
-              placeholder="0"
+              placeholder="0 or 450+120"
               className={`w-full text-4xl font-light bg-transparent focus:outline-none placeholder:text-ink-faint tabular-nums ${
                 type === "income" ? "text-green-100" : "text-ink-primary"
               }`}
               value={data.amount}
               onChange={(e) => handleData("amount", e.target.value)}
+              onBlur={() => {
+                const evaluated = evaluateMathExpression(data.amount);
+                if (evaluated !== null && /[+\-*/()]/.test(String(data.amount))) {
+                  handleData("amount", String(evaluated));
+                }
+              }}
               autoFocus={!transaction}
             />
+            {/[+\-*/()]/.test(String(data.amount || "")) &&
+              evaluateMathExpression(data.amount) !== null && (
+                <span className="text-xs px-2.5 py-1 rounded-full bg-tint text-ink-secondary tabular-nums shrink-0">
+                  = {currencySymbol}
+                  {evaluateMathExpression(data.amount)}
+                </span>
+              )}
           </div>
         </div>
 
