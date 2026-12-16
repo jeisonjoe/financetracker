@@ -13,7 +13,13 @@ import {
   BiSun,
   BiTrash,
 } from "react-icons/bi";
-import { applyTheme, getSavedTheme } from "@/app/utils/theme";
+import {
+  ACCENT_PRESETS,
+  applyAccent,
+  applyTheme,
+  getSavedAccent,
+  getSavedTheme,
+} from "@/app/utils/theme";
 import { toast } from "sonner";
 import { useAuth } from "@/app/contexts/AuthContext";
 import Dropdown from "@/app/components/Dropdown";
@@ -54,9 +60,12 @@ export default function Page() {
   const [showApiKey, setShowApiKey] = useState(false);
   const [testingAi, setTestingAi] = useState(false);
   const [theme, setTheme] = useState("dark");
+  const [accent, setAccent] = useState("coral");
+  const [backingUp, setBackingUp] = useState(false);
 
   useEffect(() => {
     setTheme(getSavedTheme());
+    setAccent(getSavedAccent());
   }, []);
 
   // Custom Merchant Rules
@@ -522,6 +531,97 @@ export default function Page() {
               <BiSun size={14} />
               <span>Light</span>
             </button>
+          </div>
+
+          <div className="w-full pt-3 border-t border-line-faint flex items-center justify-between gap-3">
+            <span className="text-xs text-ink-subtle">Accent Color</span>
+            <div className="flex items-center gap-2">
+              {ACCENT_PRESETS.map((preset) => (
+                <button
+                  key={preset.key}
+                  type="button"
+                  title={preset.label}
+                  onClick={() => {
+                    const next = applyAccent(preset.key);
+                    setAccent(next);
+                    toast.success(`Accent set to ${preset.label}`);
+                  }}
+                  className={`w-6 h-6 rounded-full cursor-pointer transition-transform ${
+                    accent === preset.key ? "ring-2 ring-ink-primary scale-110" : "opacity-80 hover:opacity-100"
+                  }`}
+                  style={{ backgroundColor: preset.hex }}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-surface-elevated/50 rounded-2xl border border-line-subtle p-6 flex flex-col gap-3">
+          <h3 className="text-base font-normal text-ink-secondary">
+            Full Workspace Backup &amp; Restore
+          </h3>
+          <p className="text-xs text-ink-muted leading-relaxed">
+            Download a complete JSON snapshot of your wallets, categories, rules, goals, recurring bills, and transactions—or restore transactions from a backup file.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={backingUp}
+              onClick={async () => {
+                setBackingUp(true);
+                try {
+                  const res = await fetch("/api/backup", { credentials: "include" });
+                  if (!res.ok) throw new Error("Backup failed");
+                  const data = await res.json();
+                  const blob = new Blob([JSON.stringify(data, null, 2)], {
+                    type: "application/json",
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `fintrack-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  URL.revokeObjectURL(url);
+                  toast.success("Downloaded full workspace backup");
+                } catch (err) {
+                  toast.error(err.message || "Backup failed");
+                } finally {
+                  setBackingUp(false);
+                }
+              }}
+              className="px-4 py-2 bg-surface hover:bg-surface-hover border border-line-subtle text-ink-secondary rounded-full text-xs cursor-pointer transition-colors disabled:opacity-50"
+            >
+              {backingUp ? "Exporting..." : "Export Full Backup (.json)"}
+            </button>
+            <label className="px-4 py-2 bg-surface hover:bg-surface-hover border border-line-subtle text-ink-secondary rounded-full text-xs cursor-pointer transition-colors">
+              <span>Restore Backup (.json)</span>
+              <input
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  try {
+                    const text = await file.text();
+                    const parsed = JSON.parse(text);
+                    const res = await fetch("/api/backup", {
+                      method: "POST",
+                      credentials: "include",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify(parsed),
+                    });
+                    const out = await res.json();
+                    if (!res.ok) throw new Error(out.error || "Restore failed");
+                    toast.success(`Restored ${out.restoredTransactions || 0} transactions`);
+                  } catch (err) {
+                    toast.error(err.message || "Invalid backup file");
+                  }
+                }}
+              />
+            </label>
           </div>
         </div>
 

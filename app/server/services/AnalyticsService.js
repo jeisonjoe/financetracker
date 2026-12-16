@@ -444,6 +444,43 @@ export class AnalyticsService {
     };
   }
 
+  computeWeeklyDigest(allTransactions) {
+    const nowMs = Date.now();
+    const weekMs = 7 * 24 * 60 * 60 * 1000;
+    const thisWeekStart = nowMs - weekMs;
+    const lastWeekStart = nowMs - 2 * weekMs;
+
+    let thisWeekExpense = 0;
+    let lastWeekExpense = 0;
+    const catTotals = new Map();
+
+    for (const tx of allTransactions) {
+      if (tx.type !== "expense" || this.isExcluded(tx)) continue;
+      const t = new Date(tx.createdAt).getTime();
+      if (Number.isNaN(t)) continue;
+      if (t >= thisWeekStart && t <= nowMs) {
+        thisWeekExpense += tx.amount;
+        const cat = tx.category?.name || "Uncategorized";
+        catTotals.set(cat, (catTotals.get(cat) || 0) + tx.amount);
+      } else if (t >= lastWeekStart && t < thisWeekStart) {
+        lastWeekExpense += tx.amount;
+      }
+    }
+
+    const topEntry = Array.from(catTotals.entries()).sort((a, b) => b[1] - a[1])[0];
+    const topCategory = topEntry ? topEntry[0] : null;
+    const topCategoryShare =
+      topEntry && thisWeekExpense > 0 ? Math.round((topEntry[1] / thisWeekExpense) * 100) : 0;
+
+    return {
+      thisWeekExpense: Math.round(thisWeekExpense * 100) / 100,
+      lastWeekExpense: Math.round(lastWeekExpense * 100) / 100,
+      delta: Math.round((thisWeekExpense - lastWeekExpense) * 100) / 100,
+      topCategory,
+      topCategoryShare,
+    };
+  }
+
   async getDashboardOverview(userId, period = "this_month", currency = "INR") {
     const [allTransactions, registeredCategories, registeredWallets] = await Promise.all([
       this.transactionRepo.findInDateRange(userId, null, null, null),
@@ -1101,6 +1138,7 @@ export class AnalyticsService {
       netWorthHistory,
       detectedSubscriptions,
       triageSummary,
+      weeklyDigest: this.computeWeeklyDigest(allTransactions),
       merchantIntelligence: {
         topMerchants,
         microSpendSummary,

@@ -7,6 +7,7 @@ import { cFormat } from "@/app/utils/currencyFormat";
 export default function WhatChangedCard({
   periodDrivers,
   triageSummary,
+  weeklyDigest,
   currency = "INR",
 }) {
   const catDrivers = periodDrivers?.topCategoryDrivers || [];
@@ -14,13 +15,39 @@ export default function WhatChangedCard({
   const expenseDelta = periodDrivers?.expenseDelta || 0;
   const uncatCount = triageSummary?.uncategorizedCount || 0;
   const uncatTotal = triageSummary?.uncategorizedTotal || 0;
+  const hasWeekly = (weeklyDigest?.thisWeekExpense || 0) > 0 || (weeklyDigest?.lastWeekExpense || 0) > 0;
 
-  if (catDrivers.length === 0 && uncatCount === 0) {
+  if (catDrivers.length === 0 && uncatCount === 0 && !hasWeekly) {
     return null;
   }
 
   return (
     <section className="flex flex-col gap-4">
+      {hasWeekly && (
+        <div className="bg-surface-elevated/45 border border-line-subtle rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+          <span className="text-ink-body">
+            <span className="font-medium text-ink-primary">Weekly Recap:</span>{" "}
+            Spent{" "}
+            <span className="font-medium text-ink-primary tabular-nums">
+              {cFormat(weeklyDigest.thisWeekExpense, { currency })}
+            </span>{" "}
+            in the last 7 days (
+            <span
+              className={`tabular-nums font-medium ${
+                weeklyDigest.delta > 0 ? "text-red-100" : "text-green-100"
+              }`}
+            >
+              {weeklyDigest.delta >= 0 ? "+" : "-"}
+              {cFormat(Math.abs(weeklyDigest.delta), { currency })} vs. prior week
+            </span>
+            )
+            {weeklyDigest.topCategory
+              ? ` · ${weeklyDigest.topCategory} was ${weeklyDigest.topCategoryShare}% of it`
+              : ""}
+            .
+          </span>
+        </div>
+      )}
       {uncatCount > 0 && (
         <div className="bg-accent-soft/50 border border-accent/25 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 text-xs sm:text-sm">

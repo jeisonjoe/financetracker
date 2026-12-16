@@ -328,6 +328,7 @@ export default function Page() {
         <WhatChangedCard
           periodDrivers={data?.periodDrivers}
           triageSummary={data?.triageSummary}
+          weeklyDigest={data?.weeklyDigest}
           currency={currency}
         />
       )}

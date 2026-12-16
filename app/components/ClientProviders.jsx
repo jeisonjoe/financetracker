@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import AuthContextProvider from "@/app/contexts/AuthContext";
-import { applyTheme, getSavedTheme } from "@/app/utils/theme";
+import { applyAccent, applyTheme, getSavedAccent, getSavedTheme } from "@/app/utils/theme";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -18,6 +18,7 @@ const queryClient = new QueryClient({
 export default function ClientProviders({ children }) {
   useEffect(() => {
     applyTheme(getSavedTheme());
+    applyAccent(getSavedAccent());
   }, []);
 
   return (

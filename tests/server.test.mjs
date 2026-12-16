@@ -1229,6 +1229,9 @@ test("convertCurrency and AnalyticsService support multi-currency investment wal
   assert.equal(overview.summary.liquidAssets, 40000);
   assert.equal(overview.summary.emergencyRunwayMonths, 4);
   assert.equal(overview.netWorthHistory.length, 6);
+  assert.equal(overview.weeklyDigest.thisWeekExpense, 10000);
+  assert.equal(overview.weeklyDigest.topCategory, "Food & Dining");
+  assert.equal(overview.weeklyDigest.topCategoryShare, 100);
 });
 
 
