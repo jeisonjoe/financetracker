@@ -28,16 +28,17 @@ export default function DashboardLayout({ children }) {
   }
 
   return (
-    <main className="flex w-full min-h-screen lg:h-screen lg:overflow-hidden bg-app-bg">
-      <div className="lg:py-6 lg:pl-6 flex">
-        <Sidebar
-          mobileOpen={mobileNavOpen}
-          onCloseMobile={() => setMobileNavOpen(false)}
-        />
-      </div>
-      <div className="grow flex flex-col min-w-0 lg:overflow-y-auto scrollbar-minimal">
+    <main className="flex w-full min-h-screen lg:h-screen lg:overflow-hidden bg-app-bg p-2 sm:p-4 lg:p-6 gap-4 lg:gap-6">
+      <Sidebar
+        mobileOpen={mobileNavOpen}
+        onCloseMobile={() => setMobileNavOpen(false)}
+      />
+      <div className="grow flex flex-col min-w-0 bg-surface border border-line-subtle rounded-3xl overflow-hidden">
         <Header onOpenMobileNav={() => setMobileNavOpen(true)} />
-        <div key={pathname} className="grow flex flex-col px-5 sm:px-8 lg:px-10 py-5 sm:py-6 animate-fade-up">
+        <div
+          key={pathname}
+          className="grow flex flex-col min-h-0 lg:overflow-y-auto scrollbar-minimal px-5 sm:px-8 lg:px-10 py-5 sm:py-6 animate-fade-up"
+        >
           {children}
         </div>
       </div>
