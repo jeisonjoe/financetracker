@@ -18,8 +18,13 @@ import DayOfWeekSpendChart from "@/app/components/charts/DayOfWeekSpendChart";
 import SpendingCalendarHeatmap from "@/app/components/charts/SpendingCalendarHeatmap";
 import TagSpendChart from "@/app/components/charts/TagSpendChart";
 import RunwayLineChart from "@/app/components/charts/RunwayLineChart";
+import MonthlyTrajectoryChart from "@/app/components/charts/MonthlyTrajectoryChart";
 import { useAuth } from "@/app/contexts/AuthContext";
-import { useAnalytics } from "@/app/hooks/useFinanceData";
+import {
+  useAnalytics,
+  usePlanningMutations,
+  usePlanningOverview,
+} from "@/app/hooks/useFinanceData";
 import { useGlobalPeriod } from "@/app/store/PeriodStore";
 import { AiApi } from "@/app/services/ApiClient";
 import {
@@ -29,6 +34,7 @@ import {
 } from "@/app/utils/aiSettings";
 import { cFormat } from "@/app/utils/currencyFormat";
 import AiReportSection from "./components/AiReportSection";
+import AskFinancesCard from "./components/AskFinancesCard";
 
 const INSIGHTS_CACHE_PREFIX = "fintrack_ai_insights_v1";
 
@@ -49,6 +55,8 @@ export default function InsightsPage() {
   const [error, setError] = useState(null);
 
   const { data: analyticsData } = useAnalytics(period);
+  const { data: planning } = usePlanningOverview();
+  const { createRecurring } = usePlanningMutations();
   const merchantIntel = analyticsData?.merchantIntelligence;
   const topMerchants = merchantIntel?.topMerchants || [];
   const microSpend = merchantIntel?.microSpendSummary;
@@ -341,7 +349,9 @@ export default function InsightsPage() {
           </div>
 
           <div className="text-[11px] text-ink-subtle bg-surface p-3 rounded-xl border border-line-faint">
-            Tip: Daily small UPI taps under ₹200 account for {microSpend?.count || 0} debits. Tagging these as Food or Travel prevents unbudgeted cashflow leakage.
+            Tip: Daily small payments under{" "}
+            {cFormat(microSpend?.threshold || 200, { currency })} account for{" "}
+            {microSpend?.count || 0} debits. Tagging these as Food or Travel prevents unbudgeted cashflow leakage.
           </div>
         </div>
       </div>
@@ -454,6 +464,55 @@ export default function InsightsPage() {
           />
         </div>
       </section>
+
+      {/* 6-Month Cashflow Trajectory */}
+      {(analyticsData?.monthlyTrajectory || []).some((m) => m.income > 0 || m.expense > 0) && (
+        <section className="bg-surface-elevated/50 border border-line-subtle rounded-2xl p-5 flex flex-col gap-3 animate-fade-up">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-base font-medium text-ink-primary">
+                6-Month Income, Expense &amp; Savings Trajectory
+              </h3>
+              <p className="text-xs text-ink-subtle mt-0.5">
+                Compare monthly cashflow and net savings across the past 6 months.
+              </p>
+            </div>
+          </div>
+          <MonthlyTrajectoryChart
+            data={analyticsData?.monthlyTrajectory || []}
+            currency={currency}
+            height={220}
+          />
+        </section>
+      )}
+
+      {/* Interactive Ask Your Finances & Auto-Detected Subscriptions */}
+      <AskFinancesCard
+        period={period}
+        activeAi={activeAi}
+        detectedSubscriptions={analyticsData?.detectedSubscriptions || []}
+        existingRecurring={planning?.recurring || []}
+        currency={currency}
+        onTrackRecurring={async (sub) => {
+          try {
+            await createRecurring.mutateAsync({
+              title: sub.payee,
+              type: "expense",
+              amount: sub.avgAmount,
+              frequency: sub.estimatedFrequency,
+              next_due_date: new Date().toISOString().slice(0, 10),
+              category: sub.category || "Bills & Utilities",
+              wallet: sub.wallet || "Cash",
+              auto_reserve: true,
+              notes: "Auto-detected from transaction history",
+            });
+            toast.success(`Added "${sub.payee}" to Recurring Bills`);
+          } catch (err) {
+            toast.error(err.message || "Failed to track recurring charge");
+            throw err;
+          }
+        }}
+      />
 
       {/* Spending Calendar Matrix Heatmap */}
       <section className="bg-surface-elevated/50 border border-line-subtle rounded-2xl p-5 flex flex-col gap-4 animate-fade-up">

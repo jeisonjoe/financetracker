@@ -138,6 +138,8 @@ export const AiApi = {
     http.post("/api/ai/status", { provider, apiKey, model }),
   generateInsights: ({ period = "this_month", provider, apiKey, model }) =>
     http.post("/api/ai/insights", { period, provider, apiKey, model }),
+  askQuestion: ({ question, period = "this_month", provider, apiKey, model }) =>
+    http.post("/api/ai/ask", { question, period, provider, apiKey, model }),
   parseStatement: async ({ file, password, wallet, provider, apiKey, model, mode }) => {
     const formData = new FormData();
     formData.append("file", file);

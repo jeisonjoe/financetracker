@@ -1416,5 +1416,127 @@ export class AiService {
       },
     };
   }
+
+  #answerQuestionOffline(question, { analytics, planning, transactions = [], currency = "INR" }) {
+    const q = String(question || "").toLowerCase();
+    const summary = analytics?.summary || {};
+    const drivers = analytics?.periodDrivers || {};
+    const cats = analytics?.categoryBreakdown || [];
+    const merchants = analytics?.merchantIntelligence?.topMerchants || [];
+    const fmt = (v) => `${currency} ${Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
+    if (q.includes("why") || q.includes("change") || q.includes("more") || q.includes("increase") || q.includes("driver")) {
+      const topDrivers = (drivers.topCategoryDrivers || [])
+        .slice(0, 3)
+        .map((d) => `${d.name} (${d.delta >= 0 ? "+" : ""}${fmt(d.delta)})`)
+        .join(", ");
+      const delta = drivers.expenseDelta || 0;
+      return topDrivers
+        ? `Expenses changed by ${delta >= 0 ? "+" : ""}${fmt(delta)} vs. last month. Main drivers: ${topDrivers}.`
+        : `Expenses total ${fmt(summary.expense)} and income totals ${fmt(summary.income)} in this period.`;
+    }
+
+    if (q.includes("net worth") || q.includes("afford") || q.includes("safe") || q.includes("free")) {
+      const due = planning?.recurringSummary?.dueThisMonthExpense || 0;
+      const freeCash = Math.round(((summary.totalAssets || 0) - (summary.totalLiabilities || 0) - due) * 100) / 100;
+      return `Your liquid assets are ${fmt(summary.totalAssets)}, liabilities are ${fmt(summary.totalLiabilities)}, and upcoming bills total ${fmt(due)}. Net worth (including splits) is ${fmt(summary.trueNetWorth ?? summary.netWorth)}, with ~${fmt(freeCash)} in real free cash.`;
+    }
+
+    if (q.includes("merchant") || q.includes("store") || q.includes("where")) {
+      const top = merchants.slice(0, 4).map((m) => `${m.name}: ${fmt(m.totalSpent)} (${m.transactionCount} txns)`).join("; ");
+      return top ? `Top merchants this period: ${top}.` : "No merchant spending recorded for this period.";
+    }
+
+    const matchedCat = cats.find((c) => q.includes(c.name.toLowerCase()));
+    if (matchedCat) {
+      return `You spent ${fmt(matchedCat.spent)} on ${matchedCat.name} (${matchedCat.sharePercent}% of expenses${matchedCat.budget > 0 ? `, ${matchedCat.budgetPercent}% of your ${fmt(matchedCat.budget)} budget` : ""}).`;
+    }
+
+    const matchedMerchant = merchants.find((m) => q.includes(m.name.toLowerCase()));
+    if (matchedMerchant) {
+      return `You spent ${fmt(matchedMerchant.totalSpent)} at ${matchedMerchant.name} across ${matchedMerchant.transactionCount} transactions (avg ${fmt(matchedMerchant.avgTicketSize)}).`;
+    }
+
+    if (q.includes("weekend")) {
+      const weekendTotal = (analytics?.dayOfWeekProfile || [])
+        .filter((d) => d.day === "Sat" || d.day === "Sun")
+        .reduce((s, d) => s + (d.totalSpent || 0), 0);
+      return `Total weekend (Sat + Sun) spending in this period is ${fmt(weekendTotal)}.`;
+    }
+
+    const topCats = cats.slice(0, 3).map((c) => `${c.name} (${fmt(c.spent)})`).join(", ");
+    return `In this period, income is ${fmt(summary.income)}, expenses are ${fmt(summary.expense)} (savings rate ${summary.savingsRate || 0}%), and top categories are ${topCats || "none yet"}. Add an AI key in Preferences for deeper natural-language answers.`;
+  }
+
+  async answerQuestion({
+    question,
+    analytics,
+    planning = null,
+    transactions = [],
+    currency = "INR",
+    provider,
+    apiKey,
+    model,
+  }) {
+    const cleanQ = String(question || "").trim();
+    if (!cleanQ) {
+      throw new ValidationError("Please enter a question");
+    }
+
+    const hasCreds = Boolean(
+      apiKey || process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY
+    );
+
+    if (!hasCreds) {
+      return {
+        mode: "deterministic",
+        answer: this.#answerQuestionOffline(cleanQ, { analytics, planning, transactions, currency }),
+      };
+    }
+
+    const creds = this.resolveCredentials({ provider, apiKey, model });
+    const contextPayload = {
+      currency,
+      period: analytics?.period || "this_month",
+      summary: analytics?.summary || {},
+      periodDrivers: analytics?.periodDrivers || {},
+      spendingPace: analytics?.spendingPace || {},
+      monthlyTrajectory: analytics?.monthlyTrajectory || [],
+      categoryBreakdown: (analytics?.categoryBreakdown || []).slice(0, 12),
+      topMerchants: (analytics?.merchantIntelligence?.topMerchants || []).slice(0, 10),
+      detectedSubscriptions: analytics?.detectedSubscriptions || [],
+      splitsSummary: analytics?.splitsSummary || {},
+      upcomingBills: planning?.recurringSummary || {},
+      recentTransactions: (transactions || []).slice(0, 40).map((t) => ({
+        date: String(t.created_at || t.createdAt || "").slice(0, 10),
+        type: t.type,
+        amount: t.amount,
+        payee: t.payee || t.meta?.payee || "",
+        category: t.category?.name || t.category || "Uncategorized",
+      })),
+    };
+
+    const systemInstruction = [
+      "You are a concise, quantitative personal finance assistant.",
+      `All monetary amounts are in ${currency}.`,
+      "Answer the user's question directly using ONLY the provided financial data.",
+      "Cite exact amounts, percentages, category names, and merchants. Keep the answer under 120 words.",
+      'Return JSON ONLY: {"answer": "your concise answer"}',
+    ].join("\n");
+
+    const raw = await this.callProvider({
+      ...creds,
+      systemInstruction,
+      prompt: `Question: ${cleanQ}\n\nFinancial Context:\n${JSON.stringify(contextPayload)}`,
+      expectJson: true,
+    });
+
+    return {
+      mode: "ai",
+      provider: creds.provider,
+      model: creds.model,
+      answer: String(raw?.answer || "Unable to generate an answer from the current data."),
+    };
+  }
 }
 
