@@ -362,174 +362,176 @@ export default function TransactionsWidget({
             : "bg-surface-elevated/50 border border-line-subtle p-5 min-h-[380px]"
         }`}
       >
-        <div className="flex flex-wrap justify-between items-center gap-3">
-          <div className="flex items-center gap-1.5 text-xs sm:text-sm">
-            {filterTabs.map((tab) => {
-              const active = filter === tab.key;
-              return (
-                <button
-                  type="button"
-                  key={tab.label}
-                  onClick={() => setFilter(tab.key)}
-                  className={`px-3 py-1.5 rounded-full cursor-pointer transition-colors font-normal ${
-                    active
-                      ? "bg-tint-active text-ink-primary"
-                      : "text-ink-subtle hover:text-ink-body"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+        <div className="flex flex-col gap-2.5">
+          <div className="flex flex-wrap justify-between items-center gap-3">
+            <div className="flex items-center gap-1.5 text-xs sm:text-sm">
+              {filterTabs.map((tab) => {
+                const active = filter === tab.key;
+                return (
+                  <button
+                    type="button"
+                    key={tab.label}
+                    onClick={() => setFilter(tab.key)}
+                    className={`px-3 py-1.5 rounded-full cursor-pointer transition-colors font-normal ${
+                      active
+                        ? "bg-tint-active text-ink-primary"
+                        : "text-ink-subtle hover:text-ink-body"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {showSearch && (
+                <div className="flex items-center gap-2 bg-surface border border-line-subtle px-3.5 py-1.5 rounded-full w-full sm:w-56">
+                  <BiSearch className="text-ink-subtle shrink-0" size={15} />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search note or payee..."
+                    className="bg-transparent text-xs sm:text-sm text-ink-secondary placeholder:text-ink-placeholder focus:outline-none w-full"
+                  />
+                </div>
+              )}
+
+              {!compact && (
+                <div className="flex items-center bg-surface border border-line-subtle p-0.5 rounded-full">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("list")}
+                    className={`px-2.5 py-1 rounded-full text-xs inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                      viewMode === "list"
+                        ? "bg-tint-active text-ink-primary font-medium"
+                        : "text-ink-subtle hover:text-ink-body"
+                    }`}
+                  >
+                    <BiListUl size={14} />
+                    <span className="hidden sm:inline">List</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("calendar")}
+                    className={`px-2.5 py-1 rounded-full text-xs inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                      viewMode === "calendar"
+                        ? "bg-tint-active text-ink-primary font-medium"
+                        : "text-ink-subtle hover:text-ink-body"
+                    }`}
+                  >
+                    <BiCalendar size={14} />
+                    <span className="hidden sm:inline">Calendar</span>
+                  </button>
+                </div>
+              )}
+
+              {!compact && (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setExportOpen((p) => !p)}
+                    className="inline-flex items-center gap-1.5 bg-surface border border-line-subtle hover:bg-surface-hover text-xs text-ink-body px-3.5 py-1.5 rounded-full cursor-pointer transition-colors"
+                  >
+                    <BiDownload size={14} />
+                    <span>Export</span>
+                  </button>
+                  {exportOpen && (
+                    <div className="absolute right-0 mt-1.5 w-36 bg-surface-elevated border border-line rounded-xl p-1 z-30 flex flex-col">
+                      <button
+                        type="button"
+                        onClick={() => handleExport("csv")}
+                        className="text-left px-3 py-1.5 text-xs text-ink-body hover:bg-tint-hover rounded-lg cursor-pointer"
+                      >
+                        CSV (.csv)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleExport("xlsx")}
+                        className="text-left px-3 py-1.5 text-xs text-ink-body hover:bg-tint-hover rounded-lg cursor-pointer"
+                      >
+                        Excel (.xlsx)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleExport("json")}
+                        className="text-left px-3 py-1.5 text-xs text-ink-body hover:bg-tint-hover rounded-lg cursor-pointer"
+                      >
+                        JSON (.json)
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {showFilters && (
-              <>
-                <div className="w-36 sm:w-40">
-                  <Dropdown
-                    ariaLabel="Filter by wallet"
-                    options={[
-                      { key: "", name: "All Wallets" },
-                      ...wallets.map((w) => ({ key: w.name, name: w.name })),
-                    ]}
-                    value={{
-                      key: walletFilter,
-                      name: walletFilter || "All Wallets",
-                    }}
-                    onChange={(opt) => setWalletFilter(opt.key)}
-                    triggerClass="w-full flex items-center justify-between gap-2 bg-surface border border-line-subtle hover:bg-surface-hover text-xs sm:text-sm text-ink-body px-3.5 py-2 rounded-full focus:outline-none cursor-pointer transition-colors"
-                  />
-                </div>
-
-                <div className="w-36 sm:w-48">
-                  <Dropdown
-                    ariaLabel="Filter by category"
-                    options={[
-                      { key: "", name: "All Categories" },
-                      ...categoryFilterOptions,
-                    ]}
-                    value={{
-                      key: categoryFilter,
-                      name: categoryFilter || "All Categories",
-                    }}
-                    onChange={(opt) => {
-                      setCategoryFilter(opt.key);
-                      if (pathname && searchParams) {
-                        const nextParams = new URLSearchParams(searchParams.toString());
-                        if (opt.key) {
-                          nextParams.set("category", opt.key);
-                        } else {
-                          nextParams.delete("category");
-                        }
-                        const qs = nextParams.toString();
-                        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-                      }
-                    }}
-                    triggerClass="w-full flex items-center justify-between gap-2 bg-surface border border-line-subtle hover:bg-surface-hover text-xs sm:text-sm text-ink-body px-3.5 py-2 rounded-full focus:outline-none cursor-pointer transition-colors"
-                  />
-                </div>
-
-                {availableTags.length > 0 && (
-                  <div className="w-32 sm:w-40">
-                    <Dropdown
-                      ariaLabel="Filter by tag"
-                      options={[
-                        { key: "", name: "All Tags" },
-                        ...availableTags.map((t) => ({ key: t, name: `#${t}` })),
-                      ]}
-                      value={{
-                        key: tagFilter,
-                        name: tagFilter ? `#${tagFilter}` : "All Tags",
-                      }}
-                      onChange={(opt) => setTagFilter(opt.key)}
-                      triggerClass="w-full flex items-center justify-between gap-2 bg-surface border border-line-subtle hover:bg-surface-hover text-xs sm:text-sm text-ink-body px-3.5 py-2 rounded-full focus:outline-none cursor-pointer transition-colors"
-                    />
-                  </div>
-                )}
-              </>
-            )}
-
-            {showSearch && (
-              <div className="flex items-center gap-2 bg-surface border border-line-subtle px-3.5 py-2 rounded-full w-full sm:w-60">
-                <BiSearch className="text-ink-subtle shrink-0" size={15} />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search note or payee..."
-                  className="bg-transparent text-xs sm:text-sm text-ink-secondary placeholder:text-ink-placeholder focus:outline-none w-full"
+          {showFilters && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <div className="w-36 sm:w-40">
+                <Dropdown
+                  ariaLabel="Filter by wallet"
+                  options={[
+                    { key: "", name: "All Wallets" },
+                    ...wallets.map((w) => ({ key: w.name, name: w.name })),
+                  ]}
+                  value={{
+                    key: walletFilter,
+                    name: walletFilter || "All Wallets",
+                  }}
+                  onChange={(opt) => setWalletFilter(opt.key)}
+                  triggerClass="w-full flex items-center justify-between gap-2 bg-surface border border-line-subtle hover:bg-surface-hover text-xs text-ink-body px-3.5 py-1.5 rounded-full focus:outline-none cursor-pointer transition-colors"
                 />
               </div>
-            )}
 
-            {!compact && (
-              <div className="flex items-center bg-surface border border-line-subtle p-0.5 rounded-full">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("list")}
-                  className={`px-2.5 py-1.5 rounded-full text-xs inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                    viewMode === "list"
-                      ? "bg-tint-active text-ink-primary font-medium"
-                      : "text-ink-subtle hover:text-ink-body"
-                  }`}
-                >
-                  <BiListUl size={14} />
-                  <span className="hidden sm:inline">List</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("calendar")}
-                  className={`px-2.5 py-1.5 rounded-full text-xs inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                    viewMode === "calendar"
-                      ? "bg-tint-active text-ink-primary font-medium"
-                      : "text-ink-subtle hover:text-ink-body"
-                  }`}
-                >
-                  <BiCalendar size={14} />
-                  <span className="hidden sm:inline">Calendar</span>
-                </button>
+              <div className="w-40 sm:w-48">
+                <Dropdown
+                  ariaLabel="Filter by category"
+                  options={[
+                    { key: "", name: "All Categories" },
+                    ...categoryFilterOptions,
+                  ]}
+                  value={{
+                    key: categoryFilter,
+                    name: categoryFilter || "All Categories",
+                  }}
+                  onChange={(opt) => {
+                    setCategoryFilter(opt.key);
+                    if (pathname && searchParams) {
+                      const nextParams = new URLSearchParams(searchParams.toString());
+                      if (opt.key) {
+                        nextParams.set("category", opt.key);
+                      } else {
+                        nextParams.delete("category");
+                      }
+                      const qs = nextParams.toString();
+                      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+                    }
+                  }}
+                  triggerClass="w-full flex items-center justify-between gap-2 bg-surface border border-line-subtle hover:bg-surface-hover text-xs text-ink-body px-3.5 py-1.5 rounded-full focus:outline-none cursor-pointer transition-colors"
+                />
               </div>
-            )}
 
-            {!compact && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setExportOpen((p) => !p)}
-                  className="inline-flex items-center gap-1.5 bg-surface border border-line-subtle hover:bg-surface-hover text-xs sm:text-sm text-ink-body px-3.5 py-2 rounded-full cursor-pointer transition-colors"
-                >
-                  <BiDownload size={15} />
-                  <span>Export</span>
-                </button>
-                {exportOpen && (
-                  <div className="absolute right-0 mt-1.5 w-36 bg-surface-elevated border border-line rounded-xl p-1 z-30 flex flex-col">
-                    <button
-                      type="button"
-                      onClick={() => handleExport("csv")}
-                      className="text-left px-3 py-1.5 text-xs text-ink-body hover:bg-tint-hover rounded-lg cursor-pointer"
-                    >
-                      CSV (.csv)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleExport("xlsx")}
-                      className="text-left px-3 py-1.5 text-xs text-ink-body hover:bg-tint-hover rounded-lg cursor-pointer"
-                    >
-                      Excel (.xlsx)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleExport("json")}
-                      className="text-left px-3 py-1.5 text-xs text-ink-body hover:bg-tint-hover rounded-lg cursor-pointer"
-                    >
-                      JSON (.json)
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+              {availableTags.length > 0 && (
+                <div className="w-32 sm:w-40">
+                  <Dropdown
+                    ariaLabel="Filter by tag"
+                    options={[
+                      { key: "", name: "All Tags" },
+                      ...availableTags.map((t) => ({ key: t, name: `#${t}` })),
+                    ]}
+                    value={{
+                      key: tagFilter,
+                      name: tagFilter ? `#${tagFilter}` : "All Tags",
+                    }}
+                    onChange={(opt) => setTagFilter(opt.key)}
+                    triggerClass="w-full flex items-center justify-between gap-2 bg-surface border border-line-subtle hover:bg-surface-hover text-xs text-ink-body px-3.5 py-1.5 rounded-full focus:outline-none cursor-pointer transition-colors"
+                  />
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {selectedIds.size > 0 && (
@@ -736,8 +738,44 @@ export default function TransactionsWidget({
                         </div>
                       </div>
 
-                      <div className="text-right flex items-center gap-2 shrink-0">
-                        <div className="flex flex-col items-end group-hover:hidden">
+                      <div className="text-right flex items-center gap-2.5 shrink-0">
+                        <div className="hidden sm:flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDuplicate(item);
+                            }}
+                            className="p-1.5 text-ink-muted hover:text-ink-primary hover:bg-tint-hover rounded-full transition-colors cursor-pointer"
+                            title="Duplicate"
+                          >
+                            <BiCopy size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleEdit(item);
+                            }}
+                            className="p-1.5 text-ink-muted hover:text-ink-primary hover:bg-tint-hover rounded-full transition-colors cursor-pointer"
+                            title="Edit"
+                          >
+                            <BiEdit size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDeleteTarget(item);
+                            }}
+                            className="p-1.5 text-ink-muted hover:text-red-100 hover:bg-tint-hover rounded-full transition-colors cursor-pointer"
+                            title="Delete"
+                          >
+                            <BiTrash size={14} />
+                          </button>
+                        </div>
+
+                        <div className="flex flex-col items-end min-w-[76px]">
                           <span
                             className={`${amountClass} text-sm font-medium whitespace-nowrap tabular-nums`}
                           >
@@ -749,42 +787,6 @@ export default function TransactionsWidget({
                               Bal {cFormat(item.closing_balance, { currency })}
                             </span>
                           )}
-                        </div>
-
-                        <div className="hidden group-hover:flex gap-1">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDuplicate(item);
-                            }}
-                            className="p-1.5 text-ink-muted hover:text-ink-primary hover:bg-tint-hover rounded-full transition-colors cursor-pointer"
-                            title="Duplicate"
-                          >
-                            <BiCopy size={15} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleEdit(item);
-                            }}
-                            className="p-1.5 text-ink-muted hover:text-ink-primary hover:bg-tint-hover rounded-full transition-colors cursor-pointer"
-                            title="Edit"
-                          >
-                            <BiEdit size={15} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setDeleteTarget(item);
-                            }}
-                            className="p-1.5 text-ink-muted hover:text-red-100 hover:bg-tint-hover rounded-full transition-colors cursor-pointer"
-                            title="Delete"
-                          >
-                            <BiTrash size={15} />
-                          </button>
                         </div>
                       </div>
                     </div>
