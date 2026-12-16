@@ -8,18 +8,27 @@ import { cFormat } from "@/app/utils/currencyFormat";
 /**
  * Standard FinTrack color palette for amCharts 5
  */
-export const AM_PALETTE = [
-  am5.color("#38bdf8"), // Sky
-  am5.color("#4ade80"), // Green
-  am5.color("#fb923c"), // Orange
-  am5.color("#a78bfa"), // Violet
-  am5.color("#f472b6"), // Pink
-  am5.color("#facc15"), // Yellow
-  am5.color("#2dd4bf"), // Teal
-  am5.color("#e879f9"), // Fuchsia
-  am5.color("#94a3b8"), // Slate
-  am5.color("#818cf8"), // Indigo
+export const AM_PALETTE_HEX = [
+  "#38bdf8", // Sky
+  "#4ade80", // Green
+  "#fb923c", // Orange
+  "#a78bfa", // Violet
+  "#f472b6", // Pink
+  "#facc15", // Yellow
+  "#2dd4bf", // Teal
+  "#e879f9", // Fuchsia
+  "#94a3b8", // Slate
+  "#818cf8", // Indigo
 ];
+
+export const AM_PALETTE = AM_PALETTE_HEX.map((hex) => am5.color(hex));
+
+export function resolveCategoryColor(color, index = 0) {
+  if (typeof color === "string" && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(color.trim())) {
+    return color.trim();
+  }
+  return AM_PALETTE_HEX[index % AM_PALETTE_HEX.length];
+}
 
 export const AM_COLORS = {
   get accent() {

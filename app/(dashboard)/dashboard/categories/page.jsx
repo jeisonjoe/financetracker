@@ -23,7 +23,7 @@ import Modal from "@/app/components/Modal";
 import Dropdown from "@/app/components/Dropdown";
 import LoadingAnim from "@/app/components/LoadingAnim";
 import RenderIcon from "@/app/components/RenderIcon";
-import CategoryDrilldownChart from "@/app/components/charts/CategoryDrilldownChart";
+import CashewCategoryBreakdown from "@/app/components/charts/CashewCategoryBreakdown";
 import CategoryTrendLineChart from "@/app/components/charts/CategoryTrendLineChart";
 import SpendingTrendLineChart from "@/app/components/charts/SpendingTrendLineChart";
 import { useGlobalPeriod } from "@/app/store/PeriodStore";
@@ -835,78 +835,42 @@ export default function CategoriesPage() {
                 </div>
               ) : (
                 <div className="flex flex-col gap-4">
-                  <div className="pb-2 border-b border-line-faint">
-                    {overviewGraphType === "donut" ? (
-                      <CategoryDrilldownChart
-                        categories={breakdown}
-                        currency={currency}
-                        height={290}
-                      />
-                    ) : (
-                      <SpendingTrendLineChart
-                        dailyTrend={analytics?.dailyTrend || []}
-                        currency={currency}
-                        height={220}
-                      />
-                    )}
-                  </div>
-
-                  {breakdown.map((item) => (
-                    <div
-                      key={item.name}
-                      onClick={() => setSelectedCategoryName(item.name)}
-                      className="flex flex-col gap-1.5 p-2 rounded-xl hover:bg-surface transition-colors cursor-pointer group/item"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <RenderIcon
-                            icon={item.icon}
-                            name={item.name}
-                            props={{ className: "text-base text-ink-muted shrink-0" }}
-                          />
-                          <span className="text-ink-body font-medium truncate group-hover/item:text-ink-primary">
-                            {item.name}
-                          </span>
-                        </div>
-                        <span className="font-medium text-ink-secondary tabular-nums shrink-0">
-                          {cFormat(item.spent, { currency })} ({item.sharePercent}%)
-                        </span>
-                      </div>
-
-                      <div className="w-full h-1.5 rounded-full bg-tint overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-ink-muted transition-all duration-300"
-                          style={{ width: `${Math.min(100, item.sharePercent)}%` }}
+                  {overviewGraphType === "donut" ? (
+                    <CashewCategoryBreakdown
+                      categories={breakdown}
+                      currency={currency}
+                      chartHeight={270}
+                      pace={analytics?.pace || null}
+                      showSubcategories={true}
+                      onSelectCategory={(name) => setSelectedCategoryName(name)}
+                      onSelectSubcategory={(catName, subName) => {
+                        setSelectedCategoryName(catName);
+                        setSelectedSubcategoryName(subName);
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <div className="pb-2 border-b border-line-faint">
+                        <SpendingTrendLineChart
+                          dailyTrend={analytics?.dailyTrend || []}
+                          currency={currency}
+                          height={220}
                         />
                       </div>
-
-                      {/* Subcategories Breakdown */}
-                      {item.subcategories?.length > 0 && (
-                        <div className="flex flex-col pl-3 pt-1 gap-1 border-l border-line-faint ml-2">
-                          {item.subcategories.slice(0, 4).map((sub) => {
-                            const subShare =
-                              item.spent > 0 ? Math.round((sub.spent / item.spent) * 100) : 0;
-                            return (
-                              <div
-                                key={sub.name}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedCategoryName(item.name);
-                                  setSelectedSubcategoryName(sub.name);
-                                }}
-                                className="flex items-center justify-between text-[11px] text-ink-subtle hover:text-ink-primary transition-colors"
-                              >
-                                <span className="truncate">↳ {sub.name}</span>
-                                <span className="tabular-nums font-mono text-ink-muted shrink-0">
-                                  {cFormat(sub.spent, { currency })} ({subShare}%)
-                                </span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                      <CashewCategoryBreakdown
+                        categories={breakdown}
+                        currency={currency}
+                        showChart={false}
+                        pace={analytics?.pace || null}
+                        showSubcategories={true}
+                        onSelectCategory={(name) => setSelectedCategoryName(name)}
+                        onSelectSubcategory={(catName, subName) => {
+                          setSelectedCategoryName(catName);
+                          setSelectedSubcategoryName(subName);
+                        }}
+                      />
+                    </>
+                  )}
                 </div>
               )}
             </div>

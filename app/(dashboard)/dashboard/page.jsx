@@ -26,8 +26,7 @@ import { useGlobalPeriod } from "@/app/store/PeriodStore";
 import CashflowBarChart from "@/app/components/charts/CashflowBarChart";
 import SpendingTrendLineChart from "@/app/components/charts/SpendingTrendLineChart";
 import DailySpendBenchmarkChart from "@/app/components/charts/DailySpendBenchmarkChart";
-import CategoryDrilldownChart from "@/app/components/charts/CategoryDrilldownChart";
-import CategoryDoughnutChart from "@/app/components/charts/CategoryDoughnutChart";
+import CashewCategoryBreakdown from "@/app/components/charts/CashewCategoryBreakdown";
 import StreamsWidget from "../components/StreamsWidget";
 import TransactionsWidget from "../components/TransactionsWidget";
 import FinancialPulseHero from "../components/FinancialPulseHero";
@@ -557,91 +556,25 @@ export default function Page() {
               </span>
             </div>
           ) : (
-            <div className="flex flex-col gap-4">
-              <CategoryDrilldownChart
-                categories={activeCategoryBreakdown}
-                currency={currency}
-                height={165}
-                cutout="72%"
-              />
-
-              <div className="flex flex-col gap-2.5">
-                {activeCategoryBreakdown.slice(0, 5).map((cat) => {
-                  const hasBudget = cat.budget > 0;
-                  const fillPct = hasBudget ? cat.budgetPercent : cat.sharePercent;
-                  const totalCycleDays = (pace?.daysElapsed || 1) + (pace?.daysRemaining || 1);
-                  const timeElapsedPercent = Math.round(
-                    ((pace?.daysElapsed || 1) / Math.max(1, totalCycleDays)) * 100
-                  );
-                  const isPacingFast =
-                    hasBudget && !cat.overBudget && cat.budgetPercent > timeElapsedPercent + 15;
-                  const isOnTrack = hasBudget && !cat.overBudget && !isPacingFast;
-
-                  const barColor = cat.overBudget
-                    ? "bg-red-500"
-                    : isPacingFast
-                    ? "bg-amber-500"
-                    : "bg-ink-muted";
-
-                  return (
-                    <Link
-                      key={cat.name}
-                      href={`/dashboard/categories`}
-                      className="group flex flex-col gap-1.5 p-2 rounded-xl hover:bg-surface transition-colors cursor-pointer"
-                      title={`Inspect ${cat.name}`}
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <RenderIcon
-                            icon={cat.icon}
-                            name={cat.name}
-                            props={{
-                              className:
-                                "text-sm text-ink-muted shrink-0 group-hover:text-ink-secondary transition-colors",
-                            }}
-                          />
-                          <span className="text-ink-body group-hover:text-ink-primary font-medium transition-colors truncate">
-                            {cat.name}
-                          </span>
-                          {cat.overBudget && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-red-500/10 text-red-700 shrink-0 font-medium">
-                              Exhausted
-                            </span>
-                          )}
-                          {isPacingFast && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 shrink-0 font-medium">
-                              Fast Pace
-                            </span>
-                          )}
-                          {isOnTrack && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 shrink-0 font-medium">
-                              On Track
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-right tabular-nums shrink-0">
-                          <span className="font-medium text-ink-secondary group-hover:text-ink-primary transition-colors">
-                            {cFormat(cat.spent, { currency })}
-                          </span>
-                          <span className="text-xs text-ink-subtle ml-1">
-                            {hasBudget
-                              ? `/ ${cFormat(cat.budget, { currency })}`
-                              : `(${cat.sharePercent}%)`}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="w-full h-1.5 rounded-full bg-tint overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-300 ${barColor}`}
-                          style={{ width: `${Math.min(100, fillPct)}%` }}
-                        />
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
+            <CashewCategoryBreakdown
+              categories={activeCategoryBreakdown}
+              currency={currency}
+              chartHeight={190}
+              maxItems={5}
+              pace={pace}
+              showSubcategories={false}
+              linkHref="/dashboard/categories"
+              footerLink={
+                activeCategoryBreakdown.length > 5 ? (
+                  <Link
+                    href="/dashboard/categories"
+                    className="text-xs text-ink-subtle hover:text-ink-primary transition-colors text-center pt-1"
+                  >
+                    View all {activeCategoryBreakdown.length} categories →
+                  </Link>
+                ) : null
+              }
+            />
           )}
         </div>
       </div>

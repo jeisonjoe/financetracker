@@ -747,6 +747,7 @@ export class AnalyticsService {
     );
 
     const categoryTotals = new Map();
+    const categoryCounts = new Map();
     const subcategoryTotals = new Map();
     let totalExpense = 0;
 
@@ -772,6 +773,7 @@ export class AnalyticsService {
               : split.subcategory?.name || null;
 
           categoryTotals.set(catName, (categoryTotals.get(catName) || 0) + splitAmount);
+          categoryCounts.set(catName, (categoryCounts.get(catName) || 0) + 1);
           totalExpense += splitAmount;
 
           if (subName) {
@@ -788,6 +790,7 @@ export class AnalyticsService {
           null;
 
         categoryTotals.set(catName, (categoryTotals.get(catName) || 0) + tx.amount);
+        categoryCounts.set(catName, (categoryCounts.get(catName) || 0) + 1);
         totalExpense += tx.amount;
 
         if (subName) {
@@ -860,6 +863,7 @@ export class AnalyticsService {
           id: parent?.id || name,
           name,
           spent,
+          count: categoryCounts.get(name) || 0,
           budget,
           effectiveBudget,
           carryover,
@@ -1030,10 +1034,12 @@ export class AnalyticsService {
     }));
 
     const incomeByCat = new Map();
+    const incomeCounts = new Map();
     for (const tx of periodTransactions) {
       if (tx.type !== "income" || this.isExcluded(tx)) continue;
       const cat = tx.category?.name || "Salary";
       incomeByCat.set(cat, (incomeByCat.get(cat) || 0) + tx.amount);
+      incomeCounts.set(cat, (incomeCounts.get(cat) || 0) + 1);
     }
     const incomeBreakdown = Array.from(incomeByCat.entries())
       .map(([name, spent]) => {
@@ -1044,6 +1050,8 @@ export class AnalyticsService {
           id: metaCat?.id || name,
           name,
           spent,
+          count: incomeCounts.get(name) || 0,
+          color: metaCat?.color || null,
           icon: metaCat?.icon || null,
           sharePercent:
             currentSummary.income > 0
