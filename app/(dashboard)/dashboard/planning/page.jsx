@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   BiCalendarCheck,
@@ -91,6 +92,21 @@ function PlanningContent() {
               </button>
             );
           })}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Link
+            href="/dashboard/budgets"
+            className="px-3.5 py-2 rounded-full bg-surface-elevated/60 hover:bg-surface-hover border border-line-subtle text-xs text-ink-body transition-colors"
+          >
+            Budgets →
+          </Link>
+          <Link
+            href="/dashboard/categories"
+            className="px-3.5 py-2 rounded-full bg-surface-elevated/60 hover:bg-surface-hover border border-line-subtle text-xs text-ink-body transition-colors"
+          >
+            Categories →
+          </Link>
         </div>
       </div>
 

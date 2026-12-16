@@ -6,38 +6,40 @@ import {
 
 export const nav = [
   {
-    name: "Overview",
+    name: "Home",
     url: "/dashboard",
+    matches: ["/dashboard", "/dashboard/insights"],
   },
   {
-    name: "Transactions",
+    name: "Activity",
     url: "/dashboard/transactions",
+    matches: ["/dashboard/transactions", "/dashboard/debts"],
   },
   {
-    name: "Wallets",
-    url: "/dashboard/wallets",
-  },
-  {
-    name: "Budgets",
-    url: "/dashboard/budgets",
-  },
-  {
-    name: "Categories",
-    url: "/dashboard/categories",
-  },
-  {
-    name: "Debts & Loans",
-    url: "/dashboard/debts",
-  },
-  {
-    name: "Planning",
+    name: "Plan",
     url: "/dashboard/planning",
+    matches: ["/dashboard/planning", "/dashboard/budgets", "/dashboard/categories"],
   },
   {
-    name: "Insights",
-    url: "/dashboard/insights",
+    name: "Wealth",
+    url: "/dashboard/wallets",
+    matches: ["/dashboard/wallets"],
   },
 ];
+
+export const ROUTE_TITLES = {
+  "/dashboard": "Home",
+  "/dashboard/insights": "Insights",
+  "/dashboard/transactions": "Activity",
+  "/dashboard/debts": "Debts & Splits",
+  "/dashboard/planning": "Plan",
+  "/dashboard/budgets": "Budgets",
+  "/dashboard/categories": "Categories",
+  "/dashboard/wallets": "Wealth",
+  "/dashboard/preferences": "Preferences",
+  "/import": "Import Data",
+  "/help": "Help",
+};
 
 export const navBottom = [
   {

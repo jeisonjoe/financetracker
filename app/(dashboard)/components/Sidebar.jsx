@@ -78,7 +78,9 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }) {
         {/* Primary Nav */}
         <nav className="flex flex-col gap-1">
           {nav.map((item) => {
-            const active = pathname === item.url;
+            const active = Array.isArray(item.matches)
+              ? item.matches.includes(pathname)
+              : pathname === item.url;
             return (
               <Link
                 key={item.url}

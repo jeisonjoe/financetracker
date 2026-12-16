@@ -6,7 +6,7 @@ import { BiBell, BiBoltCircle, BiMenu } from "react-icons/bi";
 import { usePathname } from "next/navigation";
 import AddTransactionSidebar from "./AddTransactionSidebar";
 import QuickAddModal from "./QuickAddModal";
-import { nav, navBottom } from "@/app/utils/navItems";
+import { nav, navBottom, ROUTE_TITLES } from "@/app/utils/navItems";
 import { useRhsSidebarStore } from "@/app/store/RhsSidebarStore";
 import { usePlanningOverview } from "@/app/hooks/useFinanceData";
 import { useGlobalPeriod } from "@/app/store/PeriodStore";
@@ -22,7 +22,7 @@ export default function Header({ onOpenMobileNav }) {
 
   const navItems = [...nav, ...navBottom];
   const currentPath = navItems.find((item) => item.url === pathname);
-  const pageTitle = currentPath?.name || "Overview";
+  const pageTitle = ROUTE_TITLES[pathname] || currentPath?.name || "Home";
 
   useEffect(() => {
     if (typeof document !== "undefined" && pageTitle) {

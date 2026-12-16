@@ -2,10 +2,17 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { BiBot, BiTrendingUp } from "react-icons/bi";
+import { BiBot, BiSliderAlt, BiTrendingUp } from "react-icons/bi";
 import { toast } from "sonner";
 import { cFormat, formatAmountParts, getCurrencySymbol } from "@/app/utils/currencyFormat";
 import { getPeriodLabel } from "@/app/utils/dateBounds";
+import {
+  DEFAULT_HOME_WIDGETS,
+  HOME_WIDGET_DEFS,
+  loadHomeWidgets,
+  saveHomeWidgets,
+} from "@/app/utils/homeWidgets";
+import Checkbox from "@/app/components/Checkbox";
 import {
   useAnalytics,
   usePlanningMutations,
@@ -47,6 +54,20 @@ export default function Page() {
   const [affordModalOpen, setAffordModalOpen] = useState(false);
   const [contribAmount, setContribAmount] = useState("");
   const [cachedInsight, setCachedInsight] = useState(null);
+  const [widgets, setWidgets] = useState(DEFAULT_HOME_WIDGETS);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+
+  useEffect(() => {
+    setWidgets(loadHomeWidgets());
+  }, []);
+
+  const toggleWidget = (key) => {
+    setWidgets((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      saveHomeWidgets(next);
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -178,6 +199,34 @@ export default function Page() {
 
   return (
     <div className="flex flex-col gap-6 pb-8 grow">
+      {/* Customize Home Widgets Bar */}
+      <div className="flex items-center justify-end relative">
+        <button
+          type="button"
+          onClick={() => setCustomizeOpen((p) => !p)}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-elevated/60 hover:bg-surface-hover border border-line-subtle text-xs text-ink-muted hover:text-ink-primary cursor-pointer transition-colors"
+        >
+          <BiSliderAlt size={14} />
+          <span>Customize Home</span>
+        </button>
+        {customizeOpen && (
+          <div className="absolute right-0 top-full mt-2 w-60 bg-surface-elevated border border-line rounded-2xl p-3.5 z-30 flex flex-col gap-2.5 shadow-dropdown-sm">
+            <span className="text-xs font-medium text-ink-secondary">
+              Visible Home Widgets
+            </span>
+            {HOME_WIDGET_DEFS.map((w) => (
+              <Checkbox
+                key={w.key}
+                checked={Boolean(widgets[w.key])}
+                onChange={() => toggleWidget(w.key)}
+                label={w.label}
+                size="sm"
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Smart Financial Pulse Hero */}
       <FinancialPulseHero
         summary={summary}
@@ -190,6 +239,7 @@ export default function Page() {
       />
 
       {/* 4-Metric Financial KPI Strip */}
+      {widgets.kpis && (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="bg-surface-elevated/45 border border-line-subtle rounded-2xl p-4 flex flex-col gap-1.5">
           <span className="text-xs text-ink-subtle">
@@ -266,24 +316,30 @@ export default function Page() {
           </div>
         </div>
       </div>
+      )}
 
       {/* What Changed & Needs Review Triage */}
-      <WhatChangedCard
-        periodDrivers={data?.periodDrivers}
-        triageSummary={data?.triageSummary}
-        currency={currency}
-      />
+      {widgets.whatChanged && (
+        <WhatChangedCard
+          periodDrivers={data?.periodDrivers}
+          triageSummary={data?.triageSummary}
+          currency={currency}
+        />
+      )}
 
       {/* Automated Money Leaks & Anomalies Feed */}
-      <MoneyLeaksFeed
-        merchantIntelligence={data?.merchantIntelligence}
-        categoryBreakdown={categoryBreakdown}
-        planning={planning}
-        pace={pace}
-        currency={currency}
-      />
+      {widgets.leaks && (
+        <MoneyLeaksFeed
+          merchantIntelligence={data?.merchantIntelligence}
+          categoryBreakdown={categoryBreakdown}
+          planning={planning}
+          pace={pace}
+          currency={currency}
+        />
+      )}
 
       {/* Visual Insights Row: 14-Day Cashflow & Pace + Top Categories */}
+      {widgets.paceAndCategories && (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Left: Cashflow Pulse & Spending Pace */}
         <div className="lg:col-span-7 bg-surface-elevated/45 border border-line-subtle rounded-2xl p-5 flex flex-col justify-between gap-5">
@@ -557,8 +613,10 @@ export default function Page() {
           )}
         </div>
       </div>
+      )}
 
       {/* Middle Section: Recent Transactions + Wallets Card Deck */}
+      {widgets.activityAndWallets && (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 flex flex-col gap-3 min-w-0">
           <div className="flex items-center justify-between px-1">
@@ -583,22 +641,26 @@ export default function Page() {
           <StreamsWidget />
         </div>
       </div>
+      )}
 
       {/* Actionable Planning Strip */}
-      <DashboardPlanningStrip
-        planning={planning}
-        currency={currency}
-        topActiveGoal={topActiveGoal}
-        nextDueBill={nextDueBill}
-        onOpenGoalModal={() => {
-          setContribAmount("");
-          setGoalModalOpen(true);
-        }}
-        onQuickMarkPaid={handleQuickMarkPaid}
-        isMarkingPaid={processRecurring.isPending}
-      />
+      {widgets.planningStrip && (
+        <DashboardPlanningStrip
+          planning={planning}
+          currency={currency}
+          topActiveGoal={topActiveGoal}
+          nextDueBill={nextDueBill}
+          onOpenGoalModal={() => {
+            setContribAmount("");
+            setGoalModalOpen(true);
+          }}
+          onQuickMarkPaid={handleQuickMarkPaid}
+          isMarkingPaid={processRecurring.isPending}
+        />
+      )}
 
       {/* AI Insights Highlight Strip */}
+      {widgets.aiStrip && (
       <div className="bg-surface-elevated/45 border border-line-subtle rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0 flex-1">
           <div className="w-10 h-10 rounded-xl bg-tint flex items-center justify-center text-ink-secondary shrink-0">
@@ -635,6 +697,7 @@ export default function Page() {
           </Link>
         </div>
       </div>
+      )}
 
       {/* Quick Goal Contribution Modal */}
       <Modal
