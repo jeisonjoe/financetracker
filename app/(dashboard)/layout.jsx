@@ -33,9 +33,9 @@ export default function DashboardLayout({ children }) {
         mobileOpen={mobileNavOpen}
         onCloseMobile={() => setMobileNavOpen(false)}
       />
-      <div className="grow flex flex-col min-w-0 bg-surface border border-line-subtle rounded-3xl p-5 sm:p-8 lg:p-10 lg:overflow-y-auto scrollbar-minimal">
+      <div className="grow flex flex-col min-w-0 bg-surface border border-line-subtle rounded-3xl lg:overflow-y-auto scrollbar-minimal">
         <Header onOpenMobileNav={() => setMobileNavOpen(true)} />
-        <div key={pathname} className="grow flex flex-col animate-fade-up">
+        <div key={pathname} className="grow flex flex-col px-5 sm:px-8 lg:px-10 py-5 sm:py-6 animate-fade-up">
           {children}
         </div>
       </div>
