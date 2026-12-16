@@ -143,10 +143,14 @@ export default function CashewCategoryBreakdown({
                 </div>
               </div>
 
-              {/* Subcategories Breakdown */}
-              {showSubcategories && cat.subcategories?.length > 0 && (
-                <div className="flex flex-col pl-4 ml-4 mt-1 gap-1.5 border-l border-line-faint">
-                  {cat.subcategories.slice(0, 4).map((sub) => {
+              {/* Subcategories Breakdown (active non-zero spend only) */}
+              {showSubcategories &&
+                cat.subcategories?.some((s) => (s.spent || 0) > 0) && (
+                  <div className="flex flex-col pl-4 ml-4 mt-1 gap-1.5 border-l border-line-faint">
+                    {cat.subcategories
+                      .filter((s) => (s.spent || 0) > 0)
+                      .slice(0, 4)
+                      .map((sub) => {
                     const subShare =
                       cat.spent > 0 ? Math.round((sub.spent / cat.spent) * 100) : 0;
                     return (

@@ -23,6 +23,7 @@ import Modal from "@/app/components/Modal";
 import Dropdown from "@/app/components/Dropdown";
 import LoadingAnim from "@/app/components/LoadingAnim";
 import RenderIcon from "@/app/components/RenderIcon";
+import { resolveCategoryColor } from "@/app/components/charts/AmChartsTheme";
 import CashewCategoryBreakdown from "@/app/components/charts/CashewCategoryBreakdown";
 import CategoryTrendLineChart from "@/app/components/charts/CategoryTrendLineChart";
 import SpendingTrendLineChart from "@/app/components/charts/SpendingTrendLineChart";
@@ -309,26 +310,34 @@ export default function CategoriesPage() {
             </div>
           ) : (
             <div className="flex flex-col gap-3.5">
-              {filteredParents.map((parent) => {
+              {filteredParents.map((parent, idx) => {
                 const subs = subcategoriesByParentId.get(String(parent.id)) || [];
                 const spent = spentByName.get(parent.name) || 0;
+                const catMeta = breakdownByName.get(parent.name);
+                const hex = resolveCategoryColor(
+                  catMeta?.color || parent.color || parent.icon?.color,
+                  idx
+                );
                 const hasLimit = Number(parent.monthly_budget) > 0;
                 const isExpanded = expandedParents.has(parent.id) || Boolean(search.trim());
                 const isSelected = selectedCategoryName === parent.name;
+                const fillPct = hasLimit
+                  ? Math.min(100, Math.round((spent / Number(parent.monthly_budget)) * 100))
+                  : catMeta?.sharePercent || 0;
 
                 return (
                   <div
                     key={parent.id}
-                    className={`rounded-2xl bg-surface border transition-all overflow-hidden ${
+                    className={`group/card rounded-2xl bg-surface border transition-all overflow-hidden ${
                       isSelected
-                        ? "border-ink-secondary/40 ring-1 ring-ink-secondary/20 shadow-sm"
+                        ? "border-line-strong ring-1 ring-line-subtle"
                         : "border-line-faint hover:border-line"
                     }`}
                   >
                     {/* Parent Header Row */}
-                    <div className="p-4 flex items-center justify-between gap-3">
+                    <div className="p-3.5 sm:p-4 flex items-center justify-between gap-3">
                       <div
-                        className="flex items-center gap-3.5 min-w-0 cursor-pointer group/title grow"
+                        className="flex items-center gap-3 min-w-0 cursor-pointer group/title grow"
                         onClick={() => {
                           if (isSelected) {
                             setSelectedCategoryName(null);
@@ -340,90 +349,86 @@ export default function CategoriesPage() {
                         }}
                       >
                         <div
-                          className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border transition-transform group-hover/title:scale-105"
+                          className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-transform duration-150 group-hover/title:scale-105"
                           style={{
-                            backgroundColor: parent.color || parent.icon?.color ? `${parent.color || parent.icon?.color}15` : "var(--tint)",
-                            borderColor: parent.color || parent.icon?.color ? `${parent.color || parent.icon?.color}40` : "transparent",
-                            color: parent.color || parent.icon?.color || "var(--ink-secondary)",
+                            backgroundColor: `${hex}1f`,
+                            color: hex,
                           }}
                         >
                           <RenderIcon
                             icon={parent.icon}
                             name={parent.name}
-                            props={{ className: "text-xl" }}
+                            props={{ className: "text-lg" }}
                           />
                         </div>
 
-                        <div className="flex flex-col gap-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm sm:text-base font-medium text-ink-primary truncate group-hover/title:text-ink-secondary">
-                              {parent.name}
-                            </span>
-                            <span className="px-2 py-0.5 rounded-full bg-tint text-[11px] text-ink-secondary border border-line-subtle shrink-0 font-medium">
-                              {TYPE_LABELS[parent.type] || parent.type}
-                            </span>
+                        <div className="flex flex-col gap-1 min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-sm sm:text-base font-medium text-ink-primary truncate group-hover/title:text-ink-secondary">
+                                {parent.name}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-full bg-tint text-[10px] text-ink-subtle shrink-0">
+                                {TYPE_LABELS[parent.type] || parent.type}
+                              </span>
+                            </div>
+                            {spent > 0 && (
+                              <span className="text-xs sm:text-sm font-semibold text-ink-primary tabular-nums shrink-0">
+                                {cFormat(spent, { currency })}
+                              </span>
+                            )}
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-subtle">
+                            <span>
+                              {subs.length} {subs.length === 1 ? "subcategory" : "subcategories"}
+                            </span>
                             {hasLimit && (
-                              <span className="tabular-nums">
-                                Cap {cFormat(parent.monthly_budget, { currency })}
-                              </span>
-                            )}
-                            {spent > 0 && (
-                              <span className="tabular-nums text-ink-body">
-                                · Spent {cFormat(spent, { currency })}
-                              </span>
-                            )}
-                            {hasLimit && (
-                              <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
-                                  spent > Number(parent.monthly_budget)
-                                    ? "bg-red-500/10 text-red-700"
+                              <>
+                                <span>·</span>
+                                <span className="tabular-nums">
+                                  Cap {cFormat(parent.monthly_budget, { currency })}
+                                </span>
+                                <span
+                                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
+                                    spent > Number(parent.monthly_budget)
+                                      ? "bg-red-500/10 text-red-500"
+                                      : Math.round((spent / Number(parent.monthly_budget)) * 100) >
+                                        Math.round((new Date().getDate() / 30) * 100) + 15
+                                      ? "bg-amber-500/10 text-amber-500"
+                                      : "bg-emerald-500/10 text-emerald-500"
+                                  }`}
+                                >
+                                  {spent > Number(parent.monthly_budget)
+                                    ? "Exhausted"
                                     : Math.round((spent / Number(parent.monthly_budget)) * 100) >
                                       Math.round((new Date().getDate() / 30) * 100) + 15
-                                    ? "bg-amber-500/10 text-amber-700"
-                                    : "bg-emerald-500/10 text-emerald-700"
-                                }`}
-                              >
-                                {spent > Number(parent.monthly_budget)
-                                  ? "Exhausted"
-                                  : Math.round((spent / Number(parent.monthly_budget)) * 100) >
-                                    Math.round((new Date().getDate() / 30) * 100) + 15
-                                  ? `Fast Pace (${Math.round((spent / Number(parent.monthly_budget)) * 100)}%)`
-                                  : "On Track"}
-                              </span>
+                                    ? `Fast Pace (${Math.round((spent / Number(parent.monthly_budget)) * 100)}%)`
+                                    : "On Track"}
+                                </span>
+                              </>
                             )}
-                            <span className="text-ink-subtle">
-                              · {subs.length} {subs.length === 1 ? "subcategory" : "subcategories"}
-                            </span>
                           </div>
+
+                          {(spent > 0 || hasLimit) && (
+                            <div className="w-full h-1 rounded-full bg-tint overflow-hidden mt-0.5">
+                              <div
+                                className="h-full rounded-full transition-all duration-300"
+                                style={{
+                                  width: `${Math.max(2, Math.min(100, fillPct))}%`,
+                                  backgroundColor:
+                                    hasLimit && spent > Number(parent.monthly_budget)
+                                      ? "#ef4444"
+                                      : hex,
+                                }}
+                              />
+                            </div>
+                          )}
                         </div>
                       </div>
 
-                      {/* Parent Actions */}
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (isSelected) {
-                              setSelectedCategoryName(null);
-                              setSelectedSubcategoryName(null);
-                            } else {
-                              setSelectedCategoryName(parent.name);
-                              setSelectedSubcategoryName(null);
-                            }
-                          }}
-                          className={`px-3 py-1.5 text-xs rounded-full border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
-                            isSelected
-                              ? "bg-tint-active text-ink-primary border-line-strong font-medium"
-                              : "text-ink-secondary hover:text-ink-primary bg-surface hover:bg-surface-hover border-line-subtle hover:border-line font-medium"
-                          }`}
-                          title={`View transactions for ${parent.name}`}
-                        >
-                          <BiReceipt size={14} />
-                          <span className="hidden sm:inline">{isSelected ? "Close" : "Transactions"}</span>
-                        </button>
+                      {/* Compact Parent Actions */}
+                      <div className="flex items-center gap-0.5 shrink-0">
                         <button
                           type="button"
                           onClick={() =>
@@ -432,26 +437,26 @@ export default function CategoriesPage() {
                               isSubcategory: true,
                             })
                           }
-                          className="px-2 py-1 text-xs text-ink-subtle hover:text-ink-primary hover:bg-tint rounded-full border border-line-subtle transition-colors cursor-pointer inline-flex items-center gap-0.5"
+                          className="p-1.5 text-ink-subtle hover:text-ink-primary hover:bg-tint rounded-full transition-colors cursor-pointer opacity-75 group-hover/card:opacity-100"
                           title={`Add subcategory under ${parent.name}`}
                         >
-                          <BiPlus size={14} />
+                          <BiPlus size={15} />
                         </button>
                         <button
                           type="button"
                           onClick={() => open(AddCategoryPane, { category: parent })}
-                          className="p-1.5 text-ink-subtle hover:text-ink-primary hover:bg-tint rounded-full transition-colors cursor-pointer"
+                          className="p-1.5 text-ink-subtle hover:text-ink-primary hover:bg-tint rounded-full transition-colors cursor-pointer opacity-75 group-hover/card:opacity-100"
                           title={`Edit ${parent.name}`}
                         >
-                          <BiEdit size={16} />
+                          <BiEdit size={15} />
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(parent)}
-                          className="p-1.5 text-ink-subtle hover:text-red-100 hover:bg-tint rounded-full transition-colors cursor-pointer"
+                          className="p-1.5 text-ink-subtle hover:text-red-500 hover:bg-tint rounded-full transition-colors cursor-pointer opacity-75 group-hover/card:opacity-100"
                           title={`Delete ${parent.name}`}
                         >
-                          <BiTrash size={16} />
+                          <BiTrash size={15} />
                         </button>
                         {subs.length > 0 && (
                           <button
@@ -461,7 +466,7 @@ export default function CategoriesPage() {
                             title={isExpanded ? "Collapse subcategories" : "Expand subcategories"}
                           >
                             <BiChevronDown
-                              size={18}
+                              size={17}
                               className={`transition-transform duration-200 ${
                                 isExpanded ? "rotate-180" : ""
                               }`}
