@@ -206,7 +206,7 @@ export default function RunwayLineChart({
         {dailyAllowance > 0 && (
           <div className="flex items-center gap-1.5">
             <span className="w-3 h-0.5 border-t border-dashed border-emerald-400 shrink-0" />
-            <span className="text-emerald-400">Safe Runway Trajectory</span>
+            <span className="text-green-100">Safe Runway Trajectory</span>
           </div>
         )}
       </div>

@@ -38,16 +38,16 @@ export const AM_COLORS = {
     return am5.color(isLightThemeActive() ? "#1e293b" : "#c8c8cf");
   },
   get inkMuted() {
-    return am5.color(isLightThemeActive() ? "#475569" : "#9696a2");
+    return am5.color(isLightThemeActive() ? "#3d403b" : "#9696a2");
   },
   get inkSubtle() {
-    return am5.color(isLightThemeActive() ? "#64748b" : "#7c7c88");
+    return am5.color(isLightThemeActive() ? "#4a4d47" : "#7c7c88");
   },
   get grid() {
-    return am5.color(isLightThemeActive() ? "#0f172a" : "#ffffff");
+    return am5.color(isLightThemeActive() ? "#141413" : "#ffffff");
   },
   get surfaceElevated() {
-    return am5.color(isLightThemeActive() ? "#ffffff" : "#18181b");
+    return am5.color(isLightThemeActive() ? "#f6f5f1" : "#18181b");
   },
   get borderSubtle() {
     return am5.color(isLightThemeActive() ? "#e2e8f0" : "#27272a");
