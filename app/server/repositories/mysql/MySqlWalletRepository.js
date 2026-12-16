@@ -11,7 +11,7 @@ export class MySqlWalletRepository extends IWalletRepository {
   async findAllForUser(userId) {
     await MySqlSchema.ensure();
     const rows = await MySqlClient.query(
-      `SELECT id, user_id, name, type, opening_balance, credit_limit, statement_day, due_day, created_at
+      `SELECT id, user_id, name, type, currency, opening_balance, credit_limit, statement_day, due_day, created_at
        FROM wallets
        WHERE user_id = ? OR user_id IS NULL
        ORDER BY name ASC`,
@@ -25,6 +25,7 @@ export class MySqlWalletRepository extends IWalletRepository {
     {
       name,
       type = "debit",
+      currency = "INR",
       openingBalance = 0,
       creditLimit = 0,
       statementDay = null,
@@ -32,18 +33,19 @@ export class MySqlWalletRepository extends IWalletRepository {
     }
   ) {
     await MySqlSchema.ensure();
-    const balance = Math.round(Number(openingBalance) || 0);
-    const limit = Math.max(0, Math.round(Number(creditLimit) || 0));
+    const balance = Math.round((Number(openingBalance) || 0) * 100) / 100;
+    const limit = Math.max(0, Math.round((Number(creditLimit) || 0) * 100) / 100);
     const stmtDay = statementDay ? Math.min(31, Math.max(1, Number(statementDay))) : null;
     const pDueDay = dueDay ? Math.min(31, Math.max(1, Number(dueDay))) : null;
+    const cleanCurrency = String(currency || "INR").trim().toUpperCase();
 
     const result = await MySqlClient.execute(
-      "INSERT INTO wallets (user_id, name, type, opening_balance, credit_limit, statement_day, due_day) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      [userId, name.trim(), type, balance, limit, stmtDay, pDueDay]
+      "INSERT INTO wallets (user_id, name, type, currency, opening_balance, credit_limit, statement_day, due_day) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      [userId, name.trim(), type, cleanCurrency, balance, limit, stmtDay, pDueDay]
     );
 
     const rows = await MySqlClient.query(
-      "SELECT id, user_id, name, type, opening_balance, credit_limit, statement_day, due_day, created_at FROM wallets WHERE id = ? LIMIT 1",
+      "SELECT id, user_id, name, type, currency, opening_balance, credit_limit, statement_day, due_day, created_at FROM wallets WHERE id = ? LIMIT 1",
       [result.insertId]
     );
     return new WalletEntity(rows[0]);
@@ -52,7 +54,7 @@ export class MySqlWalletRepository extends IWalletRepository {
   async update(
     id,
     userId,
-    { name, type, openingBalance, creditLimit, statementDay, dueDay }
+    { name, type, currency, openingBalance, creditLimit, statementDay, dueDay }
   ) {
     await MySqlSchema.ensure();
     const updates = [];
@@ -66,9 +68,13 @@ export class MySqlWalletRepository extends IWalletRepository {
       updates.push("type = ?");
       params.push(type);
     }
+    if (currency !== undefined) {
+      updates.push("currency = ?");
+      params.push(String(currency || "INR").trim().toUpperCase());
+    }
     if (openingBalance !== undefined) {
       updates.push("opening_balance = ?");
-      params.push(Math.round(Number(openingBalance) || 0));
+      params.push(Math.round((Number(openingBalance) || 0) * 100) / 100);
     }
     if (creditLimit !== undefined) {
       updates.push("credit_limit = ?");
@@ -85,7 +91,7 @@ export class MySqlWalletRepository extends IWalletRepository {
 
     if (updates.length === 0) {
       const existing = await MySqlClient.query(
-        "SELECT id, user_id, name, type, opening_balance, credit_limit, statement_day, due_day, created_at FROM wallets WHERE id = ? AND (user_id = ? OR user_id IS NULL) LIMIT 1",
+        "SELECT id, user_id, name, type, currency, opening_balance, credit_limit, statement_day, due_day, created_at FROM wallets WHERE id = ? AND (user_id = ? OR user_id IS NULL) LIMIT 1",
         [id, userId]
       );
       if (!existing.length) throw new NotFoundError("Wallet not found");
@@ -102,7 +108,7 @@ export class MySqlWalletRepository extends IWalletRepository {
     }
 
     const rows = await MySqlClient.query(
-      "SELECT id, user_id, name, type, opening_balance, credit_limit, statement_day, due_day, created_at FROM wallets WHERE id = ? LIMIT 1",
+      "SELECT id, user_id, name, type, currency, opening_balance, credit_limit, statement_day, due_day, created_at FROM wallets WHERE id = ? LIMIT 1",
       [id]
     );
     return new WalletEntity(rows[0]);

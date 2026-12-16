@@ -4,6 +4,13 @@ import Dropdown from "@/app/components/Dropdown";
 import Modal from "@/app/components/Modal";
 import { cFormat } from "@/app/utils/currencyFormat";
 
+const WALLET_CURRENCY_OPTIONS = [
+  { key: "INR", name: "INR (₹)" },
+  { key: "USD", name: "USD ($)" },
+  { key: "EUR", name: "EUR (€)" },
+  { key: "GBP", name: "GBP (£)" },
+];
+
 export function WalletFormModal({
   isOpen,
   onClose,
@@ -41,7 +48,7 @@ export function WalletFormModal({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="flex flex-col gap-1.5">
             <label className="text-xs text-ink-subtle">Type</label>
             <Dropdown
@@ -53,9 +60,20 @@ export function WalletFormModal({
             />
           </div>
           <div className="flex flex-col gap-1.5">
+            <label className="text-xs text-ink-subtle">Currency</label>
+            <Dropdown
+              options={WALLET_CURRENCY_OPTIONS}
+              value={form.currency || "INR"}
+              onChange={(opt) =>
+                setForm((prev) => ({ ...prev, currency: opt.key }))
+              }
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
             <label className="text-xs text-ink-subtle">Opening Balance</label>
             <input
               type="number"
+              step="any"
               placeholder="0"
               value={form.opening_balance}
               onChange={(e) =>

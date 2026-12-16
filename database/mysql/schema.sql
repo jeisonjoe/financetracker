@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS wallets (
   user_id CHAR(36) NULL,
   name VARCHAR(150) NOT NULL,
   type VARCHAR(50) NOT NULL DEFAULT 'debit',
+  currency VARCHAR(10) NOT NULL DEFAULT 'INR',
   opening_balance DECIMAL(14, 2) NOT NULL DEFAULT 0.00,
   credit_limit DECIMAL(14, 2) NOT NULL DEFAULT 0.00,
   statement_day INT NULL DEFAULT NULL,

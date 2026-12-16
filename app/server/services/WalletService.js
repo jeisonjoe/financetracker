@@ -28,6 +28,7 @@ export class WalletService {
     {
       name,
       type = "debit",
+      currency = "INR",
       opening_balance = 0,
       openingBalance,
       credit_limit = 0,
@@ -49,8 +50,9 @@ export class WalletService {
     const created = await this.walletRepo.create(userId, {
       name: String(name),
       type,
-      openingBalance: Math.round(numericOpening),
-      creditLimit: Math.max(0, Math.round(Number(creditLimit ?? credit_limit) || 0)),
+      currency: String(currency || "INR").trim().toUpperCase(),
+      openingBalance: Math.round(numericOpening * 100) / 100,
+      creditLimit: Math.max(0, Math.round((Number(creditLimit ?? credit_limit) || 0) * 100) / 100),
       statementDay: statementDay ?? statement_day ?? null,
       dueDay: dueDay ?? due_day ?? null,
     });
@@ -68,6 +70,9 @@ export class WalletService {
     }
     if (payload.type !== undefined) {
       patch.type = String(payload.type);
+    }
+    if (payload.currency !== undefined) {
+      patch.currency = String(payload.currency || "INR").trim().toUpperCase();
     }
     if (
       payload.opening_balance !== undefined ||

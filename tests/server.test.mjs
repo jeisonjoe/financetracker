@@ -22,6 +22,7 @@ import { SupabaseTransactionRepository } from "../app/server/repositories/supaba
 import { TransactionService } from "../app/server/services/TransactionService.js";
 import { AnalyticsService } from "../app/server/services/AnalyticsService.js";
 import { evaluateMathExpression, parseQuickAddInput } from "../app/utils/quickAddParser.js";
+import { convertCurrency } from "../app/utils/currencyFormat.js";
 import { AuthService } from "../app/server/services/AuthService.js";
 import { CategoryService } from "../app/server/services/CategoryService.js";
 import { WalletService } from "../app/server/services/WalletService.js";
@@ -1195,6 +1196,39 @@ test("AnalyticsService excludes exclude_from_totals transactions from totals whi
   assert.equal(overview.wallets[0].balance, 4500);
   assert.equal(overview.incomeBreakdown[0].name, "Salary");
   assert.equal(overview.budgetHistory.length, 6);
+});
+
+test("convertCurrency and AnalyticsService support multi-currency investment wallets and emergency runway", async () => {
+  assert.equal(convertCurrency(100, "USD", "USD"), 100);
+  const inrFromUsd = convertCurrency(100, "USD", "INR");
+  assert.ok(inrFromUsd > 8000);
+
+  const now = new Date().toISOString();
+  const sampleTxs = [
+    new TransactionEntity({
+      id: "1",
+      type: "expense",
+      amount: 10000,
+      created_at: now,
+      transaction: { category: { name: "Food & Dining" }, wallet: { name: "Bank" } },
+    }),
+  ];
+  const wallets = [
+    new WalletEntity({ id: "w1", name: "Bank", type: "debit", currency: "INR", opening_balance: 50000 }),
+    new WalletEntity({ id: "w2", name: "US Stocks", type: "investment", currency: "USD", opening_balance: 1000 }),
+  ];
+
+  const service = new AnalyticsService(
+    { findInDateRange: async () => sampleTxs },
+    { findAllForUser: async () => [] },
+    { findAllForUser: async () => wallets }
+  );
+
+  const overview = await service.getDashboardOverview("u1", "this_month", "INR");
+  assert.ok(overview.summary.investmentAssets > 80000);
+  assert.equal(overview.summary.liquidAssets, 40000);
+  assert.equal(overview.summary.emergencyRunwayMonths, 4);
+  assert.equal(overview.netWorthHistory.length, 6);
 });
 
 

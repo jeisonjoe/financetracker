@@ -15,6 +15,7 @@ import { useRhsSidebarStore } from "@/app/store/RhsSidebarStore";
 import { useGlobalPeriod } from "@/app/store/PeriodStore";
 import AddTransactionSidebar from "../../components/AddTransactionSidebar";
 import WalletDistributionChart from "@/app/components/charts/WalletDistributionChart";
+import NetWorthHistoryChart from "@/app/components/charts/NetWorthHistoryChart";
 import ActionModal from "@/app/components/ActionModal";
 import { WalletFormModal, ReconcileWalletModal } from "./components/WalletModals";
 
@@ -23,11 +24,13 @@ const WALLET_TYPE_OPTIONS = [
   { key: "credit", name: "Credit" },
   { key: "cash", name: "Cash" },
   { key: "digital", name: "Digital / UPI" },
+  { key: "investment", name: "Investment / SIP" },
 ];
 
 const EMPTY_WALLET_FORM = {
   name: "",
   type: "debit",
+  currency: "INR",
   opening_balance: "",
   credit_limit: "",
   statement_day: "",
@@ -118,6 +121,7 @@ export default function Page() {
       await createWallet.mutateAsync({
         name: createForm.name.trim(),
         type: createForm.type,
+        currency: createForm.currency || currency,
         opening_balance: Number(createForm.opening_balance) || 0,
         credit_limit: Number(createForm.credit_limit) || 0,
         statement_day: createForm.statement_day ? Number(createForm.statement_day) : null,
@@ -136,6 +140,7 @@ export default function Page() {
     setEditForm({
       name: wallet.name,
       type: wallet.type || "debit",
+      currency: wallet.currency || currency,
       opening_balance: String(wallet.opening_balance ?? 0),
       credit_limit: wallet.credit_limit ? String(wallet.credit_limit) : "",
       statement_day: wallet.statement_day ? String(wallet.statement_day) : "",
@@ -156,6 +161,7 @@ export default function Page() {
         payload: {
           name: editForm.name.trim(),
           type: editForm.type,
+          currency: editForm.currency || currency,
           opening_balance: Number(editForm.opening_balance) || 0,
           credit_limit: Number(editForm.credit_limit) || 0,
           statement_day: editForm.statement_day ? Number(editForm.statement_day) : null,
@@ -302,15 +308,39 @@ export default function Page() {
         </div>
       </div>
 
-      {/* Asset Allocation & Balance Distribution Chart */}
+      {/* Asset Allocation, Net Worth History & Emergency Runway */}
       {!isLoading && combinedWallets.some((w) => (w.balance || 0) > 0) && (
-        <div className="bg-surface-elevated/40 rounded-2xl border border-line-subtle p-5 flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-normal text-ink-secondary">
-              Asset Allocation &amp; Balance Share
-            </h3>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-6 bg-surface-elevated/40 rounded-2xl border border-line-subtle p-5 flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-normal text-ink-secondary">
+                Asset Allocation &amp; Balance Share
+              </h3>
+              {analytics?.summary?.emergencyRunwayMonths !== null &&
+                analytics?.summary?.emergencyRunwayMonths !== undefined && (
+                  <span className="px-2.5 py-0.5 rounded-full bg-green-10 text-green-100 text-xs tabular-nums">
+                    {analytics.summary.emergencyRunwayMonths} mo runway
+                  </span>
+                )}
+            </div>
+            <WalletDistributionChart wallets={combinedWallets} currency={currency} height={165} />
           </div>
-          <WalletDistributionChart wallets={combinedWallets} currency={currency} height={160} />
+
+          <div className="lg:col-span-6 bg-surface-elevated/40 rounded-2xl border border-line-subtle p-5 flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-normal text-ink-secondary">
+                6-Month Net Worth Trajectory
+              </h3>
+              <span className="text-xs text-ink-subtle tabular-nums">
+                {cFormat(analytics?.summary?.netWorth ?? 0, { currency })}
+              </span>
+            </div>
+            <NetWorthHistoryChart
+              data={analytics?.netWorthHistory || []}
+              currency={currency}
+              height={165}
+            />
+          </div>
         </div>
       )}
 

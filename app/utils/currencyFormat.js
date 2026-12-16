@@ -5,6 +5,23 @@ const CURRENCY_CONFIG = {
   GBP: { locale: "en-GB", symbol: "£" },
 };
 
+const FX_RATES_TO_USD = {
+  USD: 1,
+  INR: 0.0119,
+  EUR: 1.08,
+  GBP: 1.27,
+};
+
+export function convertCurrency(amount, fromCurrency = "INR", toCurrency = "INR") {
+  const numeric = Number(amount) || 0;
+  const from = String(fromCurrency || "INR").toUpperCase();
+  const to = String(toCurrency || "INR").toUpperCase();
+  if (from === to) return numeric;
+  const fromRate = FX_RATES_TO_USD[from] ?? 1;
+  const toRate = FX_RATES_TO_USD[to] ?? 1;
+  return Math.round(((numeric * fromRate) / toRate) * 100) / 100;
+}
+
 export function getCurrencySymbol(currency = "INR") {
   return CURRENCY_CONFIG[currency]?.symbol || "₹";
 }

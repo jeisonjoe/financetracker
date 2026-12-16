@@ -1,5 +1,6 @@
 import { MerchantRuleService } from "./MerchantRuleService.js";
 import { getPeriodStartEnd } from "../../utils/dateBounds.js";
+import { convertCurrency } from "../../utils/currencyFormat.js";
 
 /**
  * Computes date ranges and aggregated financial analytics across periods,
@@ -575,13 +576,15 @@ export class AnalyticsService {
       id = name,
       creditLimit = 0,
       statementDay = null,
-      dueDay = null
+      dueDay = null,
+      walletCurrency = currency
     ) => {
       if (!walletMap.has(name)) {
         walletMap.set(name, {
           id,
           name,
           type,
+          currency: String(walletCurrency || currency || "INR").toUpperCase(),
           openingBalance,
           creditLimit,
           statementDay,
@@ -600,7 +603,8 @@ export class AnalyticsService {
     let totalOpeningBalance = 0;
     for (const w of registeredWallets) {
       const opening = Number(w.openingBalance ?? 0);
-      totalOpeningBalance += opening;
+      const wCurr = w.currency || currency || "INR";
+      totalOpeningBalance += convertCurrency(opening, wCurr, currency);
       ensureWalletEntry(
         w.name,
         w.type,
@@ -608,7 +612,8 @@ export class AnalyticsService {
         w.id,
         Number(w.creditLimit || 0),
         w.statementDay ?? null,
-        w.dueDay ?? null
+        w.dueDay ?? null,
+        wCurr
       );
     }
 
@@ -642,24 +647,42 @@ export class AnalyticsService {
 
     let totalAssets = 0;
     let totalLiabilities = 0;
+    let liquidAssets = 0;
+    let investmentAssets = 0;
     for (const w of walletMap.values()) {
+      const convertedBal = convertCurrency(w.balance, w.currency, currency);
+      w.convertedBalance = convertedBal;
       if (w.type === "credit") {
         // Credit card debt is when balance < 0, or net spent
-        const debt = w.balance < 0 ? Math.abs(w.balance) : 0;
+        const debt = convertedBal < 0 ? Math.abs(convertedBal) : 0;
         totalLiabilities += debt;
-        if (w.balance > 0) totalAssets += w.balance;
+        if (convertedBal > 0) {
+          totalAssets += convertedBal;
+          liquidAssets += convertedBal;
+        }
         w.creditUtilization =
           w.creditLimit > 0
-            ? Math.min(100, Math.round((debt / w.creditLimit) * 100))
+            ? Math.min(100, Math.round((Math.abs(Math.min(0, w.balance)) / w.creditLimit) * 100))
             : 0;
         w.availableCredit =
-          w.creditLimit > 0 ? Math.max(0, w.creditLimit - debt) : 0;
+          w.creditLimit > 0 ? Math.max(0, w.creditLimit - Math.abs(Math.min(0, w.balance))) : 0;
+      } else if (w.type === "investment") {
+        if (convertedBal >= 0) {
+          totalAssets += convertedBal;
+          investmentAssets += convertedBal;
+        } else {
+          totalLiabilities += Math.abs(convertedBal);
+        }
       } else {
-        if (w.balance >= 0) totalAssets += w.balance;
-        else totalLiabilities += Math.abs(w.balance);
+        if (convertedBal >= 0) {
+          totalAssets += convertedBal;
+          liquidAssets += convertedBal;
+        } else {
+          totalLiabilities += Math.abs(convertedBal);
+        }
       }
     }
-    const netWorth = totalAssets - totalLiabilities;
+    const netWorth = Math.round((totalAssets - totalLiabilities) * 100) / 100;
 
     const wallets = Array.from(walletMap.values()).sort(
       (a, b) => Math.abs(b.balance) - Math.abs(a.balance)
@@ -993,6 +1016,31 @@ export class AnalyticsService {
       })
       .sort((a, b) => b.spent - a.spent);
 
+    const activeExpenseMonths = monthlyTrajectory.filter((m) => m.expense > 0);
+    const avgMonthlySpend =
+      activeExpenseMonths.length > 0
+        ? activeExpenseMonths.reduce((s, m) => s + m.expense, 0) / activeExpenseMonths.length
+        : currentSummary.expense;
+    const emergencyRunwayMonths =
+      avgMonthlySpend > 0
+        ? Math.round((liquidAssets / avgMonthlySpend) * 10) / 10
+        : null;
+
+    let runningWorth = netWorth;
+    const netWorthHistory = monthlyTrajectory
+      .slice()
+      .reverse()
+      .map((m) => {
+        const point = {
+          monthKey: m.monthKey,
+          label: m.label,
+          netWorth: Math.round(runningWorth * 100) / 100,
+        };
+        runningWorth -= m.net;
+        return point;
+      })
+      .reverse();
+
     return {
       period,
       salaryCycle: bounds.isSalaryCycle
@@ -1011,8 +1059,11 @@ export class AnalyticsService {
         savingsRate,
         availableBalance,
         totalAssets,
+        liquidAssets,
+        investmentAssets,
         totalLiabilities,
         netWorth,
+        emergencyRunwayMonths,
         receivables,
         payables,
         trueNetWorth,
@@ -1047,6 +1098,7 @@ export class AnalyticsService {
       splitsSummary,
       periodDrivers,
       monthlyTrajectory,
+      netWorthHistory,
       detectedSubscriptions,
       triageSummary,
       merchantIntelligence: {

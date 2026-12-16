@@ -352,6 +352,20 @@ export default function GoalsSection({ planning, currency }) {
                         : ""}
                     </span>
                   </div>
+                  {goal.remaining_amount > 0 && goal.monthly_contribution > 0 && (
+                    <div className="text-[11px] text-ink-faint tabular-nums">
+                      Tip: Adding {cFormat(500, { currency, decimals: 0 })}/wk cuts{" "}
+                      {Math.max(
+                        1,
+                        Math.round(
+                          (goal.months_to_goal -
+                            goal.remaining_amount / (goal.monthly_contribution + 2000)) *
+                            4
+                        )
+                      )}{" "}
+                      wks off target
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-2 pt-2 border-t border-line-faint">

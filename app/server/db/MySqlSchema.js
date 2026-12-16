@@ -203,6 +203,17 @@ export class MySqlSchema {
         "ALTER TABLE fund_plans ADD COLUMN payday_of_month INT NOT NULL DEFAULT 1 AFTER reserve_buffer, ADD COLUMN emergency_target_months INT NOT NULL DEFAULT 6 AFTER payday_of_month"
       );
     }
+
+    // 13. Add currency column to wallets for multi-currency support
+    const walletCurrencyCols = await MySqlClient.query(
+      `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'wallets' AND COLUMN_NAME = 'currency'`
+    );
+    if (walletCurrencyCols.length === 0) {
+      await MySqlClient.execute(
+        "ALTER TABLE wallets ADD COLUMN currency VARCHAR(10) NOT NULL DEFAULT 'INR' AFTER type"
+      );
+    }
   }
 }
 

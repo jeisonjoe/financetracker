@@ -202,6 +202,7 @@ export class WalletEntity {
     this.userId = row.user_id ? String(row.user_id) : null;
     this.name = row.name || "";
     this.type = row.type || "debit";
+    this.currency = String(row.currency || "INR").toUpperCase();
     this.openingBalance = Number(row.opening_balance ?? row.openingBalance ?? 0);
     this.creditLimit = Number(row.credit_limit ?? row.creditLimit ?? 0);
     this.statementDay =
@@ -223,6 +224,7 @@ export class WalletEntity {
       user_id: this.userId,
       name: this.name,
       type: this.type,
+      currency: this.currency,
       opening_balance: this.openingBalance,
       credit_limit: this.creditLimit,
       statement_day: this.statementDay,

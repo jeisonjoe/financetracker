@@ -24,6 +24,7 @@ export class SupabaseWalletRepository extends IWalletRepository {
     {
       name,
       type = "debit",
+      currency = "INR",
       openingBalance = 0,
       creditLimit = 0,
       statementDay = null,
@@ -31,14 +32,15 @@ export class SupabaseWalletRepository extends IWalletRepository {
     }
   ) {
     const supabase = await SupabaseServerClient.create();
-    const balance = Math.round(Number(openingBalance) || 0);
-    const limit = Math.max(0, Math.round(Number(creditLimit) || 0));
+    const balance = Math.round((Number(openingBalance) || 0) * 100) / 100;
+    const limit = Math.max(0, Math.round((Number(creditLimit) || 0) * 100) / 100);
     let { data, error } = await supabase
       .from("wallets")
       .insert({
         user_id: userId,
         name: name.trim(),
         type,
+        currency: String(currency || "INR").trim().toUpperCase(),
         ...(balance ? { opening_balance: balance } : {}),
         ...(limit ? { credit_limit: limit } : {}),
         ...(statementDay ? { statement_day: statementDay } : {}),
@@ -64,10 +66,11 @@ export class SupabaseWalletRepository extends IWalletRepository {
   async update(
     id,
     userId,
-    { name, type, openingBalance, creditLimit, statementDay, dueDay }
+    { name, type, currency, openingBalance, creditLimit, statementDay, dueDay }
   ) {
     const supabase = await SupabaseServerClient.create();
     const patch = {};
+    if (currency !== undefined) patch.currency = String(currency || "INR").trim().toUpperCase();
     if (name !== undefined) patch.name = String(name).trim();
     if (type !== undefined) patch.type = type;
     if (openingBalance !== undefined) {

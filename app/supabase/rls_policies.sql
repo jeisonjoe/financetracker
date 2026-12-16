@@ -21,8 +21,9 @@ CREATE POLICY "Users can delete their own transactions"
 ON transactions FOR DELETE
 USING (auth.uid() = user_id);
 
--- Wallet opening balance & credit card metadata support
+-- Wallet opening balance, currency & credit card metadata support
 ALTER TABLE IF EXISTS wallets
+  ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'INR',
   ADD COLUMN IF NOT EXISTS opening_balance BIGINT NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS credit_limit BIGINT NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS statement_day INT NULL DEFAULT NULL,
