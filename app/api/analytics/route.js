@@ -8,7 +8,8 @@ export async function GET(req) {
     const period = req.nextUrl.searchParams.get("period") || "this_month";
     const overview = await services.analyticsService.getDashboardOverview(
       user.id,
-      period
+      period,
+      user.currency || "INR"
     );
     return NextResponse.json(overview);
   });

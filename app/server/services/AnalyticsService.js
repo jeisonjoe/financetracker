@@ -179,7 +179,13 @@ export class AnalyticsService {
     return splitsSummary;
   }
 
-  computeMerchantIntelligence(periodTransactions, currentExpense) {
+  static getMicroSpendThreshold(currency = "INR") {
+    const thresholds = { INR: 200, USD: 5, EUR: 5, GBP: 4 };
+    return thresholds[String(currency || "INR").toUpperCase()] ?? 200;
+  }
+
+  computeMerchantIntelligence(periodTransactions, currentExpense, currency = "INR") {
+    const microThreshold = AnalyticsService.getMicroSpendThreshold(currency);
     const merchantMap = new Map();
     let microSpendCount = 0;
     let microSpendTotal = 0;
@@ -204,7 +210,7 @@ export class AnalyticsService {
       m.totalSpent += tx.amount;
       m.transactionCount += 1;
 
-      if (tx.amount <= 200) {
+      if (tx.amount <= microThreshold) {
         microSpendCount += 1;
         microSpendTotal += tx.amount;
         microMerchantMap.set(payee, (microMerchantMap.get(payee) || 0) + tx.amount);
@@ -225,7 +231,7 @@ export class AnalyticsService {
       .slice(0, 5);
 
     const microSpendSummary = {
-      threshold: 200,
+      threshold: microThreshold,
       count: microSpendCount,
       totalAmount: microSpendTotal,
       percentOfExpenses:
@@ -237,7 +243,201 @@ export class AnalyticsService {
     return { topMerchants, microSpendSummary };
   }
 
-  async getDashboardOverview(userId, period = "this_month") {
+  computePeriodDrivers(periodTransactions, previousTransactions) {
+    const sumByCategory = (txs) => {
+      const map = new Map();
+      for (const tx of txs) {
+        if (tx.type !== "expense") continue;
+        const cat = tx.category?.name || "Uncategorized";
+        map.set(cat, (map.get(cat) || 0) + tx.amount);
+      }
+      return map;
+    };
+
+    const sumByMerchant = (txs) => {
+      const map = new Map();
+      for (const tx of txs) {
+        if (tx.type !== "expense") continue;
+        const rawPayee = tx.payee || tx.meta?.payee || tx.transaction?.payee || tx.note || "Unknown";
+        const payee = MerchantRuleService.titleCase(rawPayee.slice(0, 40));
+        map.set(payee, (map.get(payee) || 0) + tx.amount);
+      }
+      return map;
+    };
+
+    const currCat = sumByCategory(periodTransactions);
+    const prevCat = sumByCategory(previousTransactions);
+    const allCats = new Set([...currCat.keys(), ...prevCat.keys()]);
+    const topCategoryDrivers = Array.from(allCats)
+      .map((name) => {
+        const current = currCat.get(name) || 0;
+        const previous = prevCat.get(name) || 0;
+        const delta = Math.round((current - previous) * 100) / 100;
+        return {
+          name,
+          current,
+          previous,
+          delta,
+          deltaPercent: this.percentDelta(current, previous),
+        };
+      })
+      .filter((d) => d.delta !== 0)
+      .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+      .slice(0, 6);
+
+    const currMerch = sumByMerchant(periodTransactions);
+    const prevMerch = sumByMerchant(previousTransactions);
+    const allMerchants = new Set([...currMerch.keys(), ...prevMerch.keys()]);
+    const topMerchantDrivers = Array.from(allMerchants)
+      .map((name) => {
+        const current = currMerch.get(name) || 0;
+        const previous = prevMerch.get(name) || 0;
+        const delta = Math.round((current - previous) * 100) / 100;
+        return { name, current, previous, delta };
+      })
+      .filter((d) => d.delta !== 0)
+      .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+      .slice(0, 5);
+
+    const currSummary = this.summarizeTotals(periodTransactions);
+    const prevSummary = this.summarizeTotals(previousTransactions);
+
+    return {
+      expenseDelta: Math.round((currSummary.expense - prevSummary.expense) * 100) / 100,
+      incomeDelta: Math.round((currSummary.income - prevSummary.income) * 100) / 100,
+      topCategoryDrivers,
+      topMerchantDrivers,
+    };
+  }
+
+  computeMonthlyTrajectory(allTransactions, months = 6) {
+    const now = new Date();
+    const buckets = [];
+    const bucketMap = new Map();
+
+    for (let i = months - 1; i >= 0; i -= 1) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const label = d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+      const entry = { monthKey: key, label, income: 0, expense: 0, net: 0, savingsRate: 0 };
+      buckets.push(entry);
+      bucketMap.set(key, entry);
+    }
+
+    for (const tx of allTransactions) {
+      if (tx.type === "transfer") continue;
+      const d = new Date(tx.createdAt);
+      if (Number.isNaN(d.getTime())) continue;
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const entry = bucketMap.get(key);
+      if (!entry) continue;
+      if (tx.type === "income") entry.income += tx.amount;
+      else entry.expense += tx.amount;
+    }
+
+    for (const entry of buckets) {
+      entry.income = Math.round(entry.income * 100) / 100;
+      entry.expense = Math.round(entry.expense * 100) / 100;
+      entry.net = Math.round((entry.income - entry.expense) * 100) / 100;
+      entry.savingsRate =
+        entry.income > 0 ? Math.round(((entry.income - entry.expense) / entry.income) * 100) : 0;
+    }
+
+    return buckets;
+  }
+
+  detectSubscriptions(allTransactions) {
+    const cutoff = Date.now() - 180 * 24 * 60 * 60 * 1000;
+    const byPayee = new Map();
+
+    for (const tx of allTransactions) {
+      if (tx.type !== "expense" || tx.amount <= 0) continue;
+      const time = new Date(tx.createdAt).getTime();
+      if (Number.isNaN(time) || time < cutoff) continue;
+      const rawPayee = tx.payee || tx.meta?.payee || tx.transaction?.payee || "";
+      const payee = MerchantRuleService.titleCase(rawPayee.slice(0, 40));
+      if (!payee || payee === "Transaction" || payee === "Unknown") continue;
+
+      if (!byPayee.has(payee)) byPayee.set(payee, []);
+      byPayee.get(payee).push({
+        amount: tx.amount,
+        time,
+        date: new Date(time).toISOString().slice(0, 10),
+        monthKey: new Date(time).toISOString().slice(0, 7),
+        category: tx.category?.name || "Bills & Utilities",
+        wallet: tx.wallet?.name || "Cash",
+      });
+    }
+
+    const detected = [];
+    for (const [payee, list] of byPayee.entries()) {
+      if (list.length < 2) continue;
+      const distinctMonths = new Set(list.map((i) => i.monthKey));
+      if (distinctMonths.size < 2 && list.length < 3) continue;
+
+      const sorted = list.slice().sort((a, b) => a.time - b.time);
+      const amounts = sorted.map((i) => i.amount);
+      const avg = amounts.reduce((s, a) => s + a, 0) / amounts.length;
+      if (avg <= 0) continue;
+      const maxSpread = Math.max(...amounts.map((a) => Math.abs(a - avg) / avg));
+      if (maxSpread > 0.25) continue;
+
+      const intervals = [];
+      for (let i = 1; i < sorted.length; i += 1) {
+        intervals.push((sorted[i].time - sorted[i - 1].time) / (1000 * 60 * 60 * 24));
+      }
+      const avgDays = intervals.length
+        ? intervals.reduce((s, d) => s + d, 0) / intervals.length
+        : 30;
+      if (avgDays < 5 || avgDays > 100) continue;
+
+      const estimatedFrequency =
+        avgDays <= 10 ? "weekly" : avgDays <= 18 ? "biweekly" : avgDays <= 45 ? "monthly" : "quarterly";
+      const multiplier =
+        estimatedFrequency === "weekly" ? 52 : estimatedFrequency === "biweekly" ? 26 : estimatedFrequency === "monthly" ? 12 : 4;
+      const latest = sorted[sorted.length - 1];
+
+      detected.push({
+        payee,
+        avgAmount: Math.round(avg * 100) / 100,
+        count: list.length,
+        estimatedFrequency,
+        lastDate: latest.date,
+        category: latest.category,
+        wallet: latest.wallet,
+        annualCost: Math.round(avg * multiplier * 100) / 100,
+      });
+    }
+
+    return detected.sort((a, b) => b.annualCost - a.annualCost).slice(0, 8);
+  }
+
+  computeTriageSummary(periodTransactions) {
+    let uncategorizedCount = 0;
+    let uncategorizedTotal = 0;
+    let missingPayeeCount = 0;
+
+    for (const tx of periodTransactions) {
+      if (tx.type === "transfer") continue;
+      const cat = tx.category?.name || "Uncategorized";
+      if (cat === "Uncategorized") {
+        uncategorizedCount += 1;
+        uncategorizedTotal += tx.amount;
+      }
+      const payee = tx.payee || tx.meta?.payee || tx.transaction?.payee || "";
+      if (!payee || payee === "Transaction" || payee === "Unknown") {
+        missingPayeeCount += 1;
+      }
+    }
+
+    return {
+      uncategorizedCount,
+      uncategorizedTotal: Math.round(uncategorizedTotal * 100) / 100,
+      missingPayeeCount,
+    };
+  }
+
+  async getDashboardOverview(userId, period = "this_month", currency = "INR") {
     const [allTransactions, registeredCategories, registeredWallets] = await Promise.all([
       this.transactionRepo.findInDateRange(userId, null, null, null),
       this.categoryRepo.findAllForUser(userId),
@@ -612,8 +812,19 @@ export class AnalyticsService {
     const splitsSummary = this.computeSplitsSummary(allTransactions);
     const { topMerchants, microSpendSummary } = this.computeMerchantIntelligence(
       periodTransactions,
-      currentSummary.expense
+      currentSummary.expense,
+      currency
     );
+    const periodDrivers = this.computePeriodDrivers(
+      periodTransactions,
+      previousTransactions
+    );
+    const monthlyTrajectory = this.computeMonthlyTrajectory(allTransactions, 6);
+    const detectedSubscriptions = this.detectSubscriptions(allTransactions);
+    const triageSummary = this.computeTriageSummary(periodTransactions);
+    const receivables = splitsSummary.totalOwedToYou || 0;
+    const payables = splitsSummary.totalYouOwe || 0;
+    const trueNetWorth = Math.round((netWorth + receivables - payables) * 100) / 100;
 
     // Compute Day of Week Profile (Mon-Sun)
     const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -765,6 +976,9 @@ export class AnalyticsService {
         totalAssets,
         totalLiabilities,
         netWorth,
+        receivables,
+        payables,
+        trueNetWorth,
         openingBalanceTotal: totalOpeningBalance,
         deltas: {
           balance: this.percentDelta(currentSummary.balance, previousSummary.balance),
@@ -792,6 +1006,10 @@ export class AnalyticsService {
       wallets,
       categoryBreakdown,
       splitsSummary,
+      periodDrivers,
+      monthlyTrajectory,
+      detectedSubscriptions,
+      triageSummary,
       merchantIntelligence: {
         topMerchants,
         microSpendSummary,

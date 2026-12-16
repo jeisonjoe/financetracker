@@ -1039,5 +1039,85 @@ test("TransactionService.bulkAction updates category/tags/settled and deletes in
   assert.equal(store.length, 1);
 });
 
+test("AnalyticsService computes period drivers, 6-month trajectory, subscription detection, triage, and currency thresholds", async () => {
+  const analytics = new AnalyticsService();
+  assert.equal(AnalyticsService.getMicroSpendThreshold("INR"), 200);
+  assert.equal(AnalyticsService.getMicroSpendThreshold("USD"), 5);
+
+  const now = new Date();
+  const thisMonth = new Date(now.getFullYear(), now.getMonth(), 10).toISOString();
+  const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 10).toISOString();
+  const twoMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 2, 10).toISOString();
+
+  const currentTxs = [
+    new TransactionEntity({
+      id: "c1",
+      type: "expense",
+      amount: 5000,
+      created_at: thisMonth,
+      transaction: { payee: "Uber", category: { name: "Travel" } },
+    }),
+    new TransactionEntity({
+      id: "c2",
+      type: "expense",
+      amount: 649,
+      created_at: thisMonth,
+      transaction: { payee: "Netflix", category: { name: "Uncategorized" } },
+    }),
+  ];
+
+  const prevTxs = [
+    new TransactionEntity({
+      id: "p1",
+      type: "expense",
+      amount: 1000,
+      created_at: lastMonth,
+      transaction: { payee: "Uber", category: { name: "Travel" } },
+    }),
+    new TransactionEntity({
+      id: "p2",
+      type: "expense",
+      amount: 649,
+      created_at: lastMonth,
+      transaction: { payee: "Netflix", category: { name: "Entertainment" } },
+    }),
+  ];
+
+  const olderTx = new TransactionEntity({
+    id: "o1",
+    type: "expense",
+    amount: 649,
+    created_at: twoMonthsAgo,
+    transaction: { payee: "Netflix", category: { name: "Entertainment" } },
+  });
+
+  const drivers = analytics.computePeriodDrivers(currentTxs, prevTxs);
+  assert.equal(drivers.expenseDelta, 4000);
+  assert.equal(drivers.topCategoryDrivers[0].name, "Travel");
+  assert.equal(drivers.topCategoryDrivers[0].delta, 4000);
+
+  const triage = analytics.computeTriageSummary(currentTxs);
+  assert.equal(triage.uncategorizedCount, 1);
+  assert.equal(triage.uncategorizedTotal, 649);
+
+  const subs = analytics.detectSubscriptions([...currentTxs, ...prevTxs, olderTx]);
+  assert.equal(subs.length, 1);
+  assert.equal(subs[0].payee, "Netflix");
+  assert.equal(subs[0].avgAmount, 649);
+
+  const trajectory = analytics.computeMonthlyTrajectory([...currentTxs, ...prevTxs, olderTx], 6);
+  assert.equal(trajectory.length, 6);
+  assert.equal(trajectory[5].expense, 5649);
+
+  const ai = new AiService();
+  const qa = await ai.answerQuestion({
+    question: "Why did I spend more this month?",
+    analytics: { periodDrivers: drivers, summary: { expense: 5649, income: 0 } },
+    currency: "INR",
+  });
+  assert.equal(qa.mode, "deterministic");
+  assert.ok(qa.answer.includes("Travel"));
+});
+
 
 

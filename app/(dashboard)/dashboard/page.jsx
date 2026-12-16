@@ -27,6 +27,8 @@ import FinancialPulseHero from "../components/FinancialPulseHero";
 import MoneyLeaksFeed from "../components/MoneyLeaksFeed";
 import CanIAffordItModal from "../components/CanIAffordItModal";
 import DashboardPlanningStrip from "../components/DashboardPlanningStrip";
+import WhatChangedCard from "../components/WhatChangedCard";
+import MonthlyTrajectoryChart from "@/app/components/charts/MonthlyTrajectoryChart";
 
 const QUICK_GOAL_CHIPS = [500, 1000, 5000];
 
@@ -265,6 +267,13 @@ export default function Page() {
         </div>
       </div>
 
+      {/* What Changed & Needs Review Triage */}
+      <WhatChangedCard
+        periodDrivers={data?.periodDrivers}
+        triageSummary={data?.triageSummary}
+        currency={currency}
+      />
+
       {/* Automated Money Leaks & Anomalies Feed */}
       <MoneyLeaksFeed
         merchantIntelligence={data?.merchantIntelligence}
@@ -374,6 +383,17 @@ export default function Page() {
                   >
                     Cumulative
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setTrendChartType("trajectory")}
+                    className={`px-2 py-0.5 rounded-full text-[10px] cursor-pointer transition-colors ${
+                      trendChartType === "trajectory"
+                        ? "bg-tint-active text-ink-primary font-medium"
+                        : "text-ink-subtle hover:text-ink-body"
+                    }`}
+                  >
+                    6 Months
+                  </button>
                 </div>
                 {trendChartType === "bars" && (
                   <div className="hidden sm:flex items-center gap-2.5">
@@ -390,7 +410,13 @@ export default function Page() {
               </div>
             </div>
 
-            {maxTrendValue === 0 ? (
+            {trendChartType === "trajectory" ? (
+              <MonthlyTrajectoryChart
+                data={data?.monthlyTrajectory || []}
+                currency={currency}
+                height={140}
+              />
+            ) : maxTrendValue === 0 ? (
               <div className="h-32 flex items-center justify-center text-xs text-ink-faint rounded-xl bg-surface/60 border border-line-faint">
                 No income or expenses recorded in this window yet.
               </div>

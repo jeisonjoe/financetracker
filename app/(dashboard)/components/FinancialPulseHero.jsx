@@ -50,12 +50,12 @@ export default function FinancialPulseHero({
 
     let badge = "On Track";
     let text = "";
-    let color = "bg-emerald-500/10 text-emerald-800 border-emerald-500/20";
+    let color = "bg-green-10 text-green-100 border-green-100/20";
 
     if (pace?.spendingCap > 0) {
       if (remainingCap < 0) {
         badge = "Cap Exceeded";
-        color = "bg-red-500/10 text-red-800 border-red-500/20";
+        color = "bg-red-10 text-red-100 border-red-100/20";
         text = `Over monthly budget by ${cFormat(Math.abs(remainingCap), {
           currency,
         })} with ${daysRemaining} ${daysRemaining === 1 ? "day" : "days"} left`;
@@ -64,11 +64,11 @@ export default function FinancialPulseHero({
         daysRemaining > 3
       ) {
         badge = "Fast Pace";
-        color = "bg-amber-500/10 text-amber-800 border-amber-500/20";
+        color = "bg-accent-soft text-accent border-accent/25";
         text = `Used ${pace.utilizationPercent}% of budget on day ${pace.daysElapsed} (${timeElapsedPercent}% of cycle)`;
       } else {
         badge = "On Track";
-        color = "bg-emerald-500/10 text-emerald-800 border-emerald-500/20";
+        color = "bg-green-10 text-green-100 border-green-100/20";
         text = `${timeElapsedPercent}% of cycle elapsed · healthy discretionary burn`;
       }
     } else if (pace?.spent > 0) {
@@ -166,18 +166,41 @@ export default function FinancialPulseHero({
           </p>
         </div>
 
-        {/* Metric 3: True Wealth Trajectory */}
+        {/* Metric 3: Net Worth & Real Free Cash */}
         <div className="flex flex-col justify-between gap-1.5">
-          <span className="text-xs text-ink-subtle">True Wealth Trajectory</span>
-          <div className="flex items-baseline gap-2">
-            <span className="text-xl font-normal text-emerald-700 tabular-nums">
-              {summary?.savingsRate ?? 0}% Savings Rate
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-ink-subtle">True Net Worth &amp; Free Cash</span>
+            <span className="text-[11px] text-ink-muted tabular-nums">
+              {summary?.savingsRate ?? 0}% saved
             </span>
           </div>
-          <p className="text-[11px] text-ink-subtle">
-            {(summary?.balance ?? 0) >= 0 ? "+" : ""}
-            {cFormat(summary?.balance ?? 0, { currency })} net cashflow this period
-          </p>
+          {(() => {
+            const assets = summary?.totalAssets ?? summary?.availableBalance ?? 0;
+            const liabilities = summary?.totalLiabilities ?? 0;
+            const upcomingBills = planning?.recurringSummary?.dueThisMonthExpense ?? 0;
+            const realFreeCash = Math.round((assets - liabilities - upcomingBills) * 100) / 100;
+            const trueNetWorth = summary?.trueNetWorth ?? summary?.netWorth ?? (assets - liabilities);
+            return (
+              <>
+                <div className="flex items-baseline gap-2">
+                  <span
+                    className={`text-xl font-normal tabular-nums ${
+                      realFreeCash < 0 ? "text-red-100" : "text-green-100"
+                    }`}
+                  >
+                    {cFormat(realFreeCash, { currency })}
+                  </span>
+                  <span className="text-xs text-ink-subtle">free after bills</span>
+                </div>
+                <p className="text-[11px] text-ink-subtle truncate tabular-nums">
+                  Net worth {cFormat(trueNetWorth, { currency })} · Assets{" "}
+                  {cFormat(assets, { currency, decimals: 0 })}
+                  {liabilities > 0 ? ` − Debt ${cFormat(liabilities, { currency, decimals: 0 })}` : ""}
+                  {upcomingBills > 0 ? ` − Bills ${cFormat(upcomingBills, { currency, decimals: 0 })}` : ""}
+                </p>
+              </>
+            );
+          })()}
         </div>
       </div>
     </div>

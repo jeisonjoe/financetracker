@@ -37,7 +37,9 @@ export default function MoneyLeaksFeed({
         severity: micro.percentOfExpenses >= 15 ? "warning" : "info",
         icon: BiCoffee,
         title: "Behavioral Leak Detector",
-        headline: `Small spends under ₹200 ate ${cFormat(micro.totalAmount, {
+        headline: `Small spends under ${cFormat(micro.threshold || 200, {
+          currency,
+        })} ate ${cFormat(micro.totalAmount, {
           currency,
         })} across ${micro.count} quick payments`,
         detail: topSpot
@@ -172,9 +174,9 @@ export default function MoneyLeaksFeed({
                 <div
                   className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
                     isDanger
-                      ? "bg-red-500/10 border-red-500/20 text-red-800"
+                      ? "bg-red-10 border-red-100/20 text-red-100"
                       : isWarning
-                      ? "bg-amber-500/10 border-amber-500/20 text-amber-800"
+                      ? "bg-accent-soft border-accent/25 text-accent"
                       : "bg-tint border-line-subtle text-ink-secondary"
                   }`}
                 >
