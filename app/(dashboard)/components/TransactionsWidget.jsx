@@ -612,6 +612,9 @@ export default function TransactionsWidget({
             items={items}
             currency={currency}
             onSelectTransaction={handleEdit}
+            onAddForDate={(dateKey) =>
+              open(AddTransactionSidebar, { initialValues: { date: dateKey } })
+            }
           />
         ) : (
         <div className="grow overflow-y-auto scrollbar-minimal pr-1">
