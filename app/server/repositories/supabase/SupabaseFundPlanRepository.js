@@ -31,6 +31,8 @@ export class SupabaseFundPlanRepository extends IFundPlanRepository {
           wants_percent: payload.wantsPercent,
           savings_percent: payload.savingsPercent,
           reserve_buffer: payload.reserveBuffer,
+          payday_of_month: payload.paydayOfMonth ?? 1,
+          emergency_target_months: payload.emergencyTargetMonths ?? 6,
           category_buckets: payload.categoryBuckets || {},
           updated_at: new Date().toISOString(),
         },

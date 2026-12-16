@@ -403,6 +403,14 @@ export class FundPlanEntity {
       0,
       Number(row.reserve_buffer ?? row.reserveBuffer ?? 0)
     );
+    this.paydayOfMonth = Math.max(
+      1,
+      Math.min(31, Number(row.payday_of_month ?? row.paydayOfMonth ?? 1) || 1)
+    );
+    this.emergencyTargetMonths = Math.max(
+      1,
+      Math.min(24, Number(row.emergency_target_months ?? row.emergencyTargetMonths ?? 6) || 6)
+    );
     this.categoryBuckets = parseJsonColumn(
       row.category_buckets ?? row.categoryBuckets,
       {}
@@ -419,6 +427,8 @@ export class FundPlanEntity {
       wants_percent: this.wantsPercent,
       savings_percent: this.savingsPercent,
       reserve_buffer: this.reserveBuffer,
+      payday_of_month: this.paydayOfMonth,
+      emergency_target_months: this.emergencyTargetMonths,
       category_buckets: this.categoryBuckets,
       updated_at: this.updatedAt,
     };

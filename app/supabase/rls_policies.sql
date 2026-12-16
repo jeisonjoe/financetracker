@@ -113,6 +113,8 @@ CREATE TABLE IF NOT EXISTS fund_plans (
   wants_percent INT NOT NULL DEFAULT 30,
   savings_percent INT NOT NULL DEFAULT 20,
   reserve_buffer BIGINT NOT NULL DEFAULT 0,
+  payday_of_month INT NOT NULL DEFAULT 1,
+  emergency_target_months INT NOT NULL DEFAULT 6,
   category_buckets JSONB DEFAULT '{}'::jsonb,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

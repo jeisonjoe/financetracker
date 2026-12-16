@@ -192,6 +192,17 @@ export class MySqlSchema {
         "ALTER TABLE categories ADD COLUMN rollover_enabled TINYINT(1) NOT NULL DEFAULT 0 AFTER monthly_budget"
       );
     }
+
+    // 12. Add payday_of_month and emergency_target_months to fund_plans if missing
+    const paydayCols = await MySqlClient.query(
+      `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'fund_plans' AND COLUMN_NAME = 'payday_of_month'`
+    );
+    if (paydayCols.length === 0) {
+      await MySqlClient.execute(
+        "ALTER TABLE fund_plans ADD COLUMN payday_of_month INT NOT NULL DEFAULT 1 AFTER reserve_buffer, ADD COLUMN emergency_target_months INT NOT NULL DEFAULT 6 AFTER payday_of_month"
+      );
+    }
   }
 }
 

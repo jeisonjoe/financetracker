@@ -11,7 +11,8 @@ export class MySqlFundPlanRepository extends IFundPlanRepository {
     await MySqlSchema.ensure();
     const rows = await MySqlClient.query(
       `SELECT id, user_id, monthly_income_target, needs_percent, wants_percent,
-              savings_percent, reserve_buffer, category_buckets, updated_at
+              savings_percent, reserve_buffer, payday_of_month, emergency_target_months,
+              category_buckets, updated_at
        FROM fund_plans
        WHERE user_id = ?
        LIMIT 1`,
@@ -25,14 +26,16 @@ export class MySqlFundPlanRepository extends IFundPlanRepository {
     const bucketsJson = JSON.stringify(payload.categoryBuckets || {});
     await MySqlClient.execute(
       `INSERT INTO fund_plans
-       (user_id, monthly_income_target, needs_percent, wants_percent, savings_percent, reserve_buffer, category_buckets)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
+       (user_id, monthly_income_target, needs_percent, wants_percent, savings_percent, reserve_buffer, payday_of_month, emergency_target_months, category_buckets)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE
          monthly_income_target = VALUES(monthly_income_target),
          needs_percent = VALUES(needs_percent),
          wants_percent = VALUES(wants_percent),
          savings_percent = VALUES(savings_percent),
          reserve_buffer = VALUES(reserve_buffer),
+         payday_of_month = VALUES(payday_of_month),
+         emergency_target_months = VALUES(emergency_target_months),
          category_buckets = VALUES(category_buckets)`,
       [
         userId,
@@ -41,6 +44,8 @@ export class MySqlFundPlanRepository extends IFundPlanRepository {
         payload.wantsPercent,
         payload.savingsPercent,
         payload.reserveBuffer,
+        payload.paydayOfMonth ?? 1,
+        payload.emergencyTargetMonths ?? 6,
         bucketsJson,
       ]
     );

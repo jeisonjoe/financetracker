@@ -36,6 +36,7 @@ export default function FinancialPulseHero({
     badgeColor,
     projectedMonthEnd,
     dailySafeText,
+    paydaySubtext,
   } = useMemo(() => {
     const daysRemaining = pace?.daysRemaining ?? 1;
     const remainingCap = pace?.remaining ?? 0;
@@ -81,11 +82,18 @@ export default function FinancialPulseHero({
     }
 
     const safeRunway =
-      dailyAllowance > 0
+      planning?.paydayAutopilot?.dailyGuiltFree > 0
+        ? `${cFormat(planning.paydayAutopilot.dailyGuiltFree, { currency, decimals: 0 })}/day guilt-free`
+        : dailyAllowance > 0
         ? `${cFormat(dailyAllowance, { currency, decimals: 0 })}/day safe limit`
         : remainingCap < 0
         ? "Daily cap exhausted"
         : `${cFormat(avgDailySpend, { currency, decimals: 0 })}/day avg burn`;
+
+    const paydaySubtext =
+      planning?.paydayAutopilot?.dailyGuiltFree > 0
+        ? `${planning.paydayAutopilot.daysUntilPayday}d to payday`
+        : `${pace?.daysRemaining ?? 1}d remaining`;
 
     return {
       statusBadge: badge,
@@ -93,8 +101,9 @@ export default function FinancialPulseHero({
       badgeColor: color,
       projectedMonthEnd: projectedEnd,
       dailySafeText: safeRunway,
+      paydaySubtext,
     };
-  }, [pace, summary?.availableBalance, timeElapsedPercent, currency, wallets.length]);
+  }, [pace, summary?.availableBalance, timeElapsedPercent, currency, wallets.length, planning?.paydayAutopilot]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -147,7 +156,7 @@ export default function FinancialPulseHero({
               {dailySafeText}
             </span>
             <span className="text-xs text-ink-subtle">
-              ({pace?.daysRemaining ?? 1}d remaining)
+              ({paydaySubtext})
             </span>
           </div>
           <p className="text-[11px] text-ink-subtle truncate">{statusText}</p>

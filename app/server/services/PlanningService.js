@@ -327,6 +327,29 @@ export class PlanningService {
     );
     const categoryBuckets =
       body.category_buckets ?? body.categoryBuckets ?? existing.categoryBuckets ?? {};
+    const paydayOfMonth = Math.max(
+      1,
+      Math.min(
+        31,
+        Math.round(
+          Number(body.payday_of_month ?? body.paydayOfMonth ?? existing.paydayOfMonth ?? 1) || 1
+        )
+      )
+    );
+    const emergencyTargetMonths = Math.max(
+      1,
+      Math.min(
+        24,
+        Math.round(
+          Number(
+            body.emergency_target_months ??
+              body.emergencyTargetMonths ??
+              existing.emergencyTargetMonths ??
+              6
+          ) || 6
+        )
+      )
+    );
 
     const saved = await this.fundPlanRepo.upsert(userId, {
       monthlyIncomeTarget,
@@ -334,6 +357,8 @@ export class PlanningService {
       wantsPercent,
       savingsPercent,
       reserveBuffer,
+      paydayOfMonth,
+      emergencyTargetMonths,
       categoryBuckets,
     });
     return saved.toJSON();
@@ -618,6 +643,25 @@ export class PlanningService {
         .sort((a, b) => new Date(b.date) - new Date(a.date)),
     };
 
+    // Payday Autopilot calculation
+    const paydayOfMonth = Math.max(1, Math.min(31, Number(plan.payday_of_month) || 1));
+    const currentDay = now.getDate();
+    let nextPayday;
+    if (currentDay < paydayOfMonth) {
+      const daysInThisMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      nextPayday = new Date(now.getFullYear(), now.getMonth(), Math.min(paydayOfMonth, daysInThisMonth));
+    } else {
+      const daysInNextMonth = new Date(now.getFullYear(), now.getMonth() + 2, 0).getDate();
+      nextPayday = new Date(now.getFullYear(), now.getMonth() + 1, Math.min(paydayOfMonth, daysInNextMonth));
+    }
+    const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const daysUntilPayday = Math.max(
+      1,
+      Math.round((nextPayday.getTime() - todayMidnight.getTime()) / (1000 * 60 * 60 * 24))
+    );
+    const guiltFreePool = Math.max(0, Math.round(freeToSpend * 100) / 100);
+    const dailyGuiltFree = Math.round((guiltFreePool / daysUntilPayday) * 100) / 100;
+
     return {
       plan,
       goals,
@@ -625,6 +669,16 @@ export class PlanningService {
       recurring,
       recurringSummary,
       debtsSummary,
+      paydayAutopilot: {
+        paydayOfMonth,
+        daysUntilPayday,
+        nextPaydayDate: nextPayday.toISOString().slice(0, 10),
+        guiltFreePool,
+        dailyGuiltFree,
+        fixedBills: committedMonthlyBills,
+        plannedSavings: totalMonthlyContribution,
+        emergencyTargetMonths: plan.emergency_target_months || 6,
+      },
       cashflow: {
         incomeSource,
         plannedIncome,

@@ -45,6 +45,8 @@ export default function CashflowSection({
       needs_percent: String(plan.needs_percent ?? 50),
       wants_percent: String(plan.wants_percent ?? 30),
       savings_percent: String(plan.savings_percent ?? 20),
+      payday_of_month: String(plan.payday_of_month ?? 1),
+      emergency_target_months: String(plan.emergency_target_months ?? 6),
       category_buckets: plan.category_buckets || {},
     });
   }, [
@@ -53,6 +55,8 @@ export default function CashflowSection({
     plan.needs_percent,
     plan.wants_percent,
     plan.savings_percent,
+    plan.payday_of_month,
+    plan.emergency_target_months,
     plan.category_buckets,
   ]);
 
@@ -79,6 +83,11 @@ export default function CashflowSection({
         needs_percent: needsVal,
         wants_percent: wantsVal,
         savings_percent: savingsVal,
+        payday_of_month: Math.max(1, Math.min(31, Number(form.payday_of_month) || 1)),
+        emergency_target_months: Math.max(
+          1,
+          Math.min(24, Number(form.emergency_target_months) || 6)
+        ),
         category_buckets: form.category_buckets,
       });
       toast.success("Cashflow plan updated");
@@ -290,6 +299,35 @@ export default function CashflowSection({
                 style={{ width: `${Math.min(100, savingsVal)}%` }}
                 className="h-full bg-green-100 transition-all duration-300 ease-out"
               />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs text-ink-subtle">Payday of Month (1–31)</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="31"
+                  value={form.payday_of_month || "1"}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, payday_of_month: e.target.value }))
+                  }
+                  className="bg-surface border border-line-subtle rounded-xl px-4 py-2 text-sm text-ink-primary tabular-nums focus:outline-none focus:border-line-focus"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-xs text-ink-subtle">Emergency Goal (Months)</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="24"
+                  value={form.emergency_target_months || "6"}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, emergency_target_months: e.target.value }))
+                  }
+                  className="bg-surface border border-line-subtle rounded-xl px-4 py-2 text-sm text-ink-primary tabular-nums focus:outline-none focus:border-line-focus"
+                />
+              </div>
             </div>
 
             <div className="flex flex-wrap gap-2 pt-0.5">

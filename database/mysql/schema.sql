@@ -118,6 +118,8 @@ CREATE TABLE IF NOT EXISTS fund_plans (
   wants_percent INT NOT NULL DEFAULT 30,
   savings_percent INT NOT NULL DEFAULT 20,
   reserve_buffer DECIMAL(14, 2) NOT NULL DEFAULT 0.00,
+  payday_of_month INT NOT NULL DEFAULT 1,
+  emergency_target_months INT NOT NULL DEFAULT 6,
   category_buckets JSON NULL,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
