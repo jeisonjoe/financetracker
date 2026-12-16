@@ -9,8 +9,11 @@ import { useAuth } from "@/app/contexts/AuthContext";
 import { useAnalytics, useTransactionsInfinite } from "@/app/hooks/useFinanceData";
 import { useRhsSidebarStore } from "@/app/store/RhsSidebarStore";
 import { cFormat } from "@/app/utils/currencyFormat";
-import { getPeriodDateBounds, getPeriodLabel } from "@/app/utils/dateBounds";
-import { formatDate } from "@/app/utils/formatters";
+import {
+  formatDateLabel,
+  getPeriodDateBounds,
+  getPeriodLabel,
+} from "@/app/utils/dateBounds";
 import AddTransactionSidebar from "./AddTransactionSidebar";
 
 /**
@@ -161,7 +164,7 @@ export default function AggregationTransactionsPane({
                       {txTitle}
                     </div>
                     <div className="text-[11px] text-ink-subtle truncate flex items-center gap-1.5 mt-0.5">
-                      <span>{formatDate(tx.date, "MMM D, YYYY")}</span>
+                      <span>{formatDateLabel(tx.date)}</span>
                       <span>·</span>
                       <span className="truncate">{walletName}</span>
                       {subName && (
