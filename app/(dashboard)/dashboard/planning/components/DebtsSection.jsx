@@ -69,6 +69,10 @@ export default function DebtsSection({ planning, currency }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all"); // "all" | "owes_you" | "you_owe" | "settled"
   const [selectedContact, setSelectedContact] = useState(null);
+  const [upiId, setUpiId] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return window.localStorage.getItem("fintrack_upi_id") || "";
+  });
 
   // Repayment Modal state
   const [repayModalOpen, setRepayModalOpen] = useState(false);
@@ -127,12 +131,18 @@ export default function DebtsSection({ planning, currency }) {
         : contact.balance < 0
         ? `you owe ${cFormat(absBal, { currency })}`
         : "is settled (0 balance)";
+    const cleanUpi = upiId.trim();
+    const upiLine =
+      contact.balance > 0 && cleanUpi
+        ? `• Pay via UPI: upi://pay?pa=${encodeURIComponent(cleanUpi)}&am=${absBal}&cu=${currency}`
+        : null;
     const text = [
-      `Settlement summary with ${contact.name}:`,
-      `• Status: ${contact.name} ${statusText}`,
+      `Hey ${contact.name}, here's our split summary:`,
+      `• Balance: ${contact.name} ${statusText}`,
       `• Total Lent: ${cFormat(contact.lent || 0, { currency })}`,
       `• Total Borrowed: ${cFormat(contact.borrowed || 0, { currency })}`,
       `• Settled: ${cFormat(contact.settled || 0, { currency })}`,
+      ...(upiLine ? [upiLine] : []),
     ].join("\n");
 
     try {
@@ -268,6 +278,19 @@ export default function DebtsSection({ planning, currency }) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
+              <input
+                type="text"
+                value={upiId}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setUpiId(val);
+                  if (typeof window !== "undefined") {
+                    window.localStorage.setItem("fintrack_upi_id", val);
+                  }
+                }}
+                placeholder="Your UPI ID (for reminders)"
+                className="bg-surface border border-line-subtle rounded-full px-3.5 py-1.5 text-xs text-ink-primary placeholder:text-ink-placeholder focus:outline-none w-44"
+              />
               <div className="flex items-center gap-2 bg-surface border border-line-subtle rounded-full px-3.5 py-1.5 text-xs focus-within:border-line-strong transition-colors">
                 <BiSearch className="text-ink-subtle shrink-0" size={15} />
                 <input
