@@ -123,12 +123,18 @@ export default function BudgetsSidebar({
           <div className="flex items-center justify-between">
             <div className="flex flex-col">
               <h2 className="text-base font-normal text-ink-secondary">
-                {chartMode === "bars" ? "Budget vs. Spent" : "Budget Burn Pace"}
+                {chartMode === "bars"
+                  ? "Budget vs. Spent"
+                  : chartMode === "line"
+                  ? "Budget Burn Pace"
+                  : "6-Month Budget History"}
               </h2>
               <span className="text-[11px] text-ink-subtle">
                 {chartMode === "bars"
                   ? "Category caps compared against actual spending"
-                  : "Cumulative burn rate trajectory against safe linear runway"}
+                  : chartMode === "line"
+                  ? "Cumulative burn rate trajectory against safe linear runway"
+                  : "Past monthly spending compared to your total budget cap"}
               </span>
             </div>
 
@@ -155,18 +161,55 @@ export default function BudgetsSidebar({
               >
                 Burn Pace
               </button>
+              <button
+                type="button"
+                onClick={() => onChangeChartMode("history")}
+                className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
+                  chartMode === "history"
+                    ? "bg-tint-active text-ink-primary font-medium"
+                    : "text-ink-muted hover:text-ink-secondary"
+                }`}
+              >
+                History
+              </button>
             </div>
           </div>
 
           {chartMode === "bars" ? (
             <BudgetComparisonChart categories={breakdown} currency={currency} height={200} />
-          ) : (
+          ) : chartMode === "line" ? (
             <RunwayLineChart
               dailyTrend={analytics?.dailyTrend || []}
               dailyAllowance={analytics?.spendingPace?.dailyAllowance || 0}
               currency={currency}
               height={200}
             />
+          ) : (
+            <div className="flex flex-col gap-2.5 pt-1">
+              {(analytics?.budgetHistory || []).map((m) => {
+                const pct = m.budget > 0 ? Math.min(100, Math.round((m.spent / m.budget) * 100)) : 0;
+                const over = m.budget > 0 && m.spent > m.budget;
+                return (
+                  <div key={m.monthKey} className="flex flex-col gap-1 text-xs">
+                    <div className="flex items-center justify-between tabular-nums">
+                      <span className="text-ink-body">{m.label}</span>
+                      <span className={over ? "text-red-100 font-medium" : "text-ink-secondary"}>
+                        {cFormat(m.spent, { currency })}
+                        {m.budget > 0 ? ` / ${cFormat(m.budget, { currency })}` : ""}
+                      </span>
+                    </div>
+                    {m.budget > 0 && (
+                      <div className="w-full h-1.5 rounded-full bg-tint overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${over ? "bg-red-100" : "bg-green-100"}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
       )}

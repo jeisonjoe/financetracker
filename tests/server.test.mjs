@@ -1153,5 +1153,49 @@ test("quickAddParser evaluates math expressions and parses natural-language quic
   assert.equal(transfer.to_wallet, "Cash");
 });
 
+test("AnalyticsService excludes exclude_from_totals transactions from totals while keeping wallet balances accurate", async () => {
+  const now = new Date().toISOString();
+  const sampleTxs = [
+    new TransactionEntity({
+      id: "1",
+      type: "income",
+      amount: 10000,
+      created_at: now,
+      transaction: { category: { name: "Salary" }, wallet: { name: "Bank" } },
+    }),
+    new TransactionEntity({
+      id: "2",
+      type: "expense",
+      amount: 2000,
+      created_at: now,
+      transaction: { category: { name: "Food & Dining" }, wallet: { name: "Bank" } },
+    }),
+    new TransactionEntity({
+      id: "3",
+      type: "expense",
+      amount: 3500,
+      created_at: now,
+      transaction: {
+        category: { name: "Travel" },
+        wallet: { name: "Bank" },
+        exclude_from_totals: true,
+      },
+    }),
+  ];
+
+  const service = new AnalyticsService(
+    { findInDateRange: async () => sampleTxs },
+    { findAllForUser: async () => [] },
+    { findAllForUser: async () => [new WalletEntity({ id: "w1", name: "Bank", type: "debit", opening_balance: 0 })] }
+  );
+
+  const overview = await service.getDashboardOverview("u1", "this_month", "INR");
+  assert.equal(overview.summary.expense, 2000);
+  assert.equal(overview.summary.income, 10000);
+  assert.equal(overview.wallets[0].balance, 4500);
+  assert.equal(overview.incomeBreakdown[0].name, "Salary");
+  assert.equal(overview.budgetHistory.length, 6);
+});
+
 
 

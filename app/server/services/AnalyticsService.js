@@ -51,6 +51,11 @@ export class AnalyticsService {
     };
   }
 
+  isExcluded(tx) {
+    const meta = tx?.meta || tx?.transaction || {};
+    return Boolean(meta.exclude_from_totals);
+  }
+
   summarizeTotals(transactions) {
     let income = 0;
     let expense = 0;
@@ -58,6 +63,7 @@ export class AnalyticsService {
     let reversals = 0;
 
     for (const tx of transactions) {
+      if (this.isExcluded(tx)) continue;
       const meta = tx.meta || tx.transaction || {};
       const payee = tx.payee || meta.payee || "";
       const note = tx.note || meta.note || "";
@@ -192,7 +198,7 @@ export class AnalyticsService {
     const microMerchantMap = new Map();
 
     for (const tx of periodTransactions) {
-      if (tx.type !== "expense") continue;
+      if (tx.type !== "expense" || this.isExcluded(tx)) continue;
       const rawPayee = tx.payee || tx.meta?.payee || tx.transaction?.payee || tx.note || "Unknown";
       const payee = MerchantRuleService.titleCase(rawPayee.slice(0, 40));
       const catName = tx.category?.name || "Uncategorized";
@@ -247,7 +253,7 @@ export class AnalyticsService {
     const sumByCategory = (txs) => {
       const map = new Map();
       for (const tx of txs) {
-        if (tx.type !== "expense") continue;
+        if (tx.type !== "expense" || this.isExcluded(tx)) continue;
         const cat = tx.category?.name || "Uncategorized";
         map.set(cat, (map.get(cat) || 0) + tx.amount);
       }
@@ -257,7 +263,7 @@ export class AnalyticsService {
     const sumByMerchant = (txs) => {
       const map = new Map();
       for (const tx of txs) {
-        if (tx.type !== "expense") continue;
+        if (tx.type !== "expense" || this.isExcluded(tx)) continue;
         const rawPayee = tx.payee || tx.meta?.payee || tx.transaction?.payee || tx.note || "Unknown";
         const payee = MerchantRuleService.titleCase(rawPayee.slice(0, 40));
         map.set(payee, (map.get(payee) || 0) + tx.amount);
@@ -325,7 +331,7 @@ export class AnalyticsService {
     }
 
     for (const tx of allTransactions) {
-      if (tx.type === "transfer") continue;
+      if (tx.type === "transfer" || this.isExcluded(tx)) continue;
       const d = new Date(tx.createdAt);
       if (Number.isNaN(d.getTime())) continue;
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -418,7 +424,7 @@ export class AnalyticsService {
     let missingPayeeCount = 0;
 
     for (const tx of periodTransactions) {
-      if (tx.type === "transfer") continue;
+      if (tx.type === "transfer" || this.isExcluded(tx)) continue;
       const cat = tx.category?.name || "Uncategorized";
       if (cat === "Uncategorized") {
         uncategorizedCount += 1;
@@ -548,7 +554,7 @@ export class AnalyticsService {
       dailyMap.set(key, { date: key, label, income: 0, expense: 0 });
     }
     for (const tx of periodTransactions) {
-      if (tx.type === "transfer") continue;
+      if (tx.type === "transfer" || this.isExcluded(tx)) continue;
       const d = new Date(tx.createdAt);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
         d.getDate()
@@ -685,7 +691,7 @@ export class AnalyticsService {
     let totalExpense = 0;
 
     for (const tx of periodTransactions) {
-      if (tx.type !== "expense") continue;
+      if (tx.type !== "expense" || this.isExcluded(tx)) continue;
       const splits = Array.isArray(tx.splits) && tx.splits.length > 0
         ? tx.splits
         : Array.isArray(tx.meta?.splits) && tx.meta.splits.length > 0
@@ -842,7 +848,7 @@ export class AnalyticsService {
     let weekendCount = 0;
 
     for (const tx of periodTransactions) {
-      if (tx.type !== "expense") continue;
+      if (tx.type !== "expense" || this.isExcluded(tx)) continue;
       const d = new Date(tx.createdAt);
       const dayIdx = d.getDay();
       const isWeekend = dayIdx === 0 || dayIdx === 6;
@@ -911,7 +917,7 @@ export class AnalyticsService {
     }
 
     for (const tx of periodTransactions) {
-      if (tx.type === "transfer") continue;
+      if (tx.type === "transfer" || this.isExcluded(tx)) continue;
       const d = new Date(tx.createdAt);
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -937,7 +943,7 @@ export class AnalyticsService {
     // Compute Tag Breakdown
     const tagMap = new Map();
     for (const tx of periodTransactions) {
-      if (tx.type !== "expense") continue;
+      if (tx.type !== "expense" || this.isExcluded(tx)) continue;
       const tags = Array.isArray(tx.tags)
         ? tx.tags
         : Array.isArray(tx.meta?.tags)
@@ -955,6 +961,37 @@ export class AnalyticsService {
       }
     }
     const tagBreakdown = Array.from(tagMap.values()).sort((a, b) => b.spent - a.spent);
+
+    const budgetHistory = monthlyTrajectory.map((m) => ({
+      monthKey: m.monthKey,
+      label: m.label,
+      spent: m.expense,
+      budget: configuredBudgetTotal,
+    }));
+
+    const incomeByCat = new Map();
+    for (const tx of periodTransactions) {
+      if (tx.type !== "income" || this.isExcluded(tx)) continue;
+      const cat = tx.category?.name || "Salary";
+      incomeByCat.set(cat, (incomeByCat.get(cat) || 0) + tx.amount);
+    }
+    const incomeBreakdown = Array.from(incomeByCat.entries())
+      .map(([name, spent]) => {
+        const metaCat = registeredCategories.find(
+          (c) => c.name?.toLowerCase() === name.toLowerCase()
+        );
+        return {
+          id: metaCat?.id || name,
+          name,
+          spent,
+          icon: metaCat?.icon || null,
+          sharePercent:
+            currentSummary.income > 0
+              ? Math.round((spent / currentSummary.income) * 100)
+              : 0,
+        };
+      })
+      .sort((a, b) => b.spent - a.spent);
 
     return {
       period,
@@ -1005,6 +1042,8 @@ export class AnalyticsService {
       tagBreakdown,
       wallets,
       categoryBreakdown,
+      incomeBreakdown,
+      budgetHistory,
       splitsSummary,
       periodDrivers,
       monthlyTrajectory,

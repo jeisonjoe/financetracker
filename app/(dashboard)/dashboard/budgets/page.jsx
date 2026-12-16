@@ -532,11 +532,34 @@ export default function BudgetsPage() {
                       </div>
                     )}
 
-                    <div className="w-full h-1.5 rounded-full bg-tint overflow-hidden">
+                    <div className="relative w-full h-2 rounded-full bg-tint">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${barColor}`}
                         style={{ width: `${progressPct}%` }}
                       />
+                      {effectiveLimit > 0 && (
+                        <div
+                          className="absolute -top-0.5 -bottom-0.5 w-0.5 bg-ink-primary/70 rounded-full"
+                          style={{
+                            left: `${Math.min(
+                              98,
+                              Math.max(
+                                2,
+                                Math.round(
+                                  (new Date().getDate() /
+                                    new Date(
+                                      new Date().getFullYear(),
+                                      new Date().getMonth() + 1,
+                                      0
+                                    ).getDate()) *
+                                    100
+                                )
+                              )
+                            )}%`,
+                          }}
+                          title="Today's calendar pace"
+                        />
+                      )}
                     </div>
 
                     <div className="flex items-center justify-between gap-2 pt-0.5">

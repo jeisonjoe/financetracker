@@ -43,6 +43,7 @@ export default function Page() {
   const { period } = useGlobalPeriod();
   const [hoveredDay, setHoveredDay] = useState(null);
   const [trendChartType, setTrendChartType] = useState("bars"); // "bars" | "cumulative"
+  const [categoryPieMode, setCategoryPieMode] = useState("expense"); // "expense" | "income"
   const { data, isLoading } = useAnalytics(period);
   const { data: planning } = usePlanningOverview();
   const { updateGoal, processRecurring } = usePlanningMutations();
@@ -107,6 +108,10 @@ export default function Page() {
   const dailyTrend = data?.dailyTrend || [];
   const wallets = data?.wallets || [];
   const categoryBreakdown = data?.categoryBreakdown || [];
+  const activeCategoryBreakdown =
+    categoryPieMode === "income"
+      ? data?.incomeBreakdown || []
+      : categoryBreakdown;
   const overBudgetCount = categoryBreakdown.filter((c) => c.overBudget).length;
 
   const maxTrendValue = useMemo(() => {
@@ -501,40 +506,66 @@ export default function Page() {
           </div>
         </div>
 
-        {/* Right: Top Spending Categories & Budget Watch */}
+        {/* Right: Top Categories (Expense / Income Toggle) */}
         <div className="lg:col-span-5 bg-surface-elevated/45 border border-line-subtle rounded-2xl p-5 flex flex-col justify-between gap-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-base font-normal text-ink-secondary">
-              Top Spending Categories
+              {categoryPieMode === "income" ? "Top Income Sources" : "Top Spending Categories"}
             </h3>
-            <Link
-              href="/dashboard/budgets"
-              className="text-xs text-ink-subtle hover:text-ink-primary transition-colors"
-            >
-              Budgets →
-            </Link>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center bg-surface border border-line-subtle p-0.5 rounded-full text-[10px]">
+                <button
+                  type="button"
+                  onClick={() => setCategoryPieMode("expense")}
+                  className={`px-2 py-0.5 rounded-full cursor-pointer transition-colors ${
+                    categoryPieMode === "expense"
+                      ? "bg-tint-active text-ink-primary font-medium"
+                      : "text-ink-subtle hover:text-ink-body"
+                  }`}
+                >
+                  Expense
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCategoryPieMode("income")}
+                  className={`px-2 py-0.5 rounded-full cursor-pointer transition-colors ${
+                    categoryPieMode === "income"
+                      ? "bg-tint-active text-ink-primary font-medium"
+                      : "text-ink-subtle hover:text-ink-body"
+                  }`}
+                >
+                  Income
+                </button>
+              </div>
+              <Link
+                href="/dashboard/budgets"
+                className="text-xs text-ink-subtle hover:text-ink-primary transition-colors"
+              >
+                Budgets →
+              </Link>
+            </div>
           </div>
 
-          {categoryBreakdown.length === 0 ? (
+          {activeCategoryBreakdown.length === 0 ? (
             <div className="py-10 text-center flex flex-col gap-1.5 my-auto">
               <span className="text-sm text-ink-subtle">
-                No category spending in {getPeriodLabel(period)?.toLowerCase()}
+                No {categoryPieMode} categories in {getPeriodLabel(period)?.toLowerCase()}
               </span>
               <span className="text-xs text-ink-faint">
-                Click Add Transaction above to log an expense and track category mix.
+                Click Quick Add above to log a transaction.
               </span>
             </div>
           ) : (
             <div className="flex flex-col gap-4">
               <CategoryDrilldownChart
-                categories={categoryBreakdown}
+                categories={activeCategoryBreakdown}
                 currency={currency}
                 height={165}
                 cutout="72%"
               />
 
               <div className="flex flex-col gap-2.5">
-                {categoryBreakdown.slice(0, 5).map((cat) => {
+                {activeCategoryBreakdown.slice(0, 5).map((cat) => {
                   const hasBudget = cat.budget > 0;
                   const fillPct = hasBudget ? cat.budgetPercent : cat.sharePercent;
                   const totalCycleDays = (pace?.daysElapsed || 1) + (pace?.daysRemaining || 1);

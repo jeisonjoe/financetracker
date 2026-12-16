@@ -89,6 +89,7 @@ export default function AddTransactionSidebar(props) {
 
   // Receipt attachment
   const [receipt, setReceipt] = useState(null);
+  const [excludeFromTotals, setExcludeFromTotals] = useState(false);
 
   const filteredCategories = useMemo(() => {
     return rawCategories.filter((c) => {
@@ -164,6 +165,7 @@ export default function AddTransactionSidebar(props) {
       const txTags = transaction.tags || meta.tags || [];
       setTags(Array.isArray(txTags) ? txTags : []);
       setReceipt(meta.receipt || transaction.receipt || null);
+      setExcludeFromTotals(Boolean(meta.exclude_from_totals || transaction.exclude_from_totals));
 
       const txSplits = transaction.splits || meta.splits || [];
       if (Array.isArray(txSplits) && txSplits.length > 0) {
@@ -186,6 +188,7 @@ export default function AddTransactionSidebar(props) {
       setSplitType("lent");
       setTags(initialValues?.tags || []);
       setReceipt(null);
+      setExcludeFromTotals(false);
       setHasCategorySplits(false);
       setCategorySplits([]);
 
@@ -339,6 +342,7 @@ export default function AddTransactionSidebar(props) {
         split_type: isSplit ? splitType : null,
         tags: tags.map((t) => t.replace(/^#/, "").trim()).filter(Boolean),
         splits: hasCategorySplits ? categorySplits : [],
+        exclude_from_totals: excludeFromTotals,
         ...(receipt ? { receipt } : {}),
         ...(initialValues?.recurring_id
           ? { recurring_id: String(initialValues.recurring_id) }
@@ -806,6 +810,17 @@ export default function AddTransactionSidebar(props) {
             </label>
           )}
         </div>
+
+        {/* Exclude from totals toggle (Cashew-style) */}
+        {type !== "transfer" && (
+          <Checkbox
+            checked={excludeFromTotals}
+            onChange={setExcludeFromTotals}
+            label="Exclude from totals &amp; budgets (e.g. reimbursement)"
+            size="sm"
+            className="pl-1"
+          />
+        )}
 
         {/* Auto-categorization rule reminder */}
         {data.note && category.name && (

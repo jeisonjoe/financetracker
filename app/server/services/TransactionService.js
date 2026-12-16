@@ -139,6 +139,9 @@ export class TransactionService {
     }
 
     const isAdjustment = Boolean(rawMeta.is_adjustment ?? body.is_adjustment ?? false);
+    const excludeFromTotals = Boolean(
+      rawMeta.exclude_from_totals ?? body.exclude_from_totals ?? false
+    );
     const recurringId = rawMeta.recurring_id ?? body.recurring_id ?? null;
 
     const rawReceipt = rawMeta.receipt ?? body.receipt ?? null;
@@ -198,6 +201,7 @@ export class TransactionService {
       tags,
       splits,
       is_adjustment: isAdjustment,
+      exclude_from_totals: excludeFromTotals,
       ...(recurringId ? { recurring_id: String(recurringId) } : {}),
       ...(receipt ? { receipt } : {}),
     };
