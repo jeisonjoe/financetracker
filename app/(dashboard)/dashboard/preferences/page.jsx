@@ -7,10 +7,13 @@ import {
   BiCheckCircle,
   BiFilterAlt,
   BiHide,
+  BiMoon,
   BiPlus,
   BiShow,
+  BiSun,
   BiTrash,
 } from "react-icons/bi";
+import { applyTheme, getSavedTheme } from "@/app/utils/theme";
 import { toast } from "sonner";
 import { useAuth } from "@/app/contexts/AuthContext";
 import Dropdown from "@/app/components/Dropdown";
@@ -50,6 +53,11 @@ export default function Page() {
   const [envConfigured, setEnvConfigured] = useState({ gemini: false, claude: false });
   const [showApiKey, setShowApiKey] = useState(false);
   const [testingAi, setTestingAi] = useState(false);
+  const [theme, setTheme] = useState("dark");
+
+  useEffect(() => {
+    setTheme(getSavedTheme());
+  }, []);
 
   // Custom Merchant Rules
   const { data: rules = [] } = useRulesQuery();
@@ -472,6 +480,51 @@ export default function Page() {
       </div>
 
       <div className="lg:col-span-5 flex flex-col gap-4">
+        <div className="bg-surface-elevated/50 rounded-2xl border border-line-subtle p-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 className="text-base font-normal text-ink-secondary">
+              Appearance
+            </h3>
+            <p className="text-xs text-ink-subtle mt-1">
+              Switch between Dark Mode and Light Mode.
+            </p>
+          </div>
+          <div className="flex items-center bg-surface border border-line-subtle p-1 rounded-full">
+            <button
+              type="button"
+              onClick={() => {
+                const next = applyTheme("dark");
+                setTheme(next);
+                toast.success("Switched to Dark Mode");
+              }}
+              className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs cursor-pointer transition-colors ${
+                theme === "dark"
+                  ? "bg-cta text-cta-ink font-medium"
+                  : "text-ink-subtle hover:text-ink-primary"
+              }`}
+            >
+              <BiMoon size={14} />
+              <span>Dark</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const next = applyTheme("light");
+                setTheme(next);
+                toast.success("Switched to Light Mode");
+              }}
+              className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs cursor-pointer transition-colors ${
+                theme === "light"
+                  ? "bg-cta text-cta-ink font-medium"
+                  : "text-ink-subtle hover:text-ink-primary"
+              }`}
+            >
+              <BiSun size={14} />
+              <span>Light</span>
+            </button>
+          </div>
+        </div>
+
         <div className="bg-surface-elevated/50 rounded-2xl border border-line-subtle p-6 flex flex-col gap-2">
           <h3 className="text-base font-normal text-ink-secondary">
             Active Storage Provider

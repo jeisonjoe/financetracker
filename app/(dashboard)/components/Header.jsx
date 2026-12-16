@@ -28,6 +28,31 @@ export default function Header({ onOpenMobileNav }) {
     }
   }, [pageTitle]);
 
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      const target = e.target;
+      const isEditable =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        open(AddTransactionSidebar);
+        return;
+      }
+
+      if (!isEditable && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        open(AddTransactionSidebar);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open]);
+
   const overdueCount = planning?.recurringSummary?.overdueCount || 0;
   const dueSoonCount = planning?.recurringSummary?.dueSoonCount || 0;
   const attentionCount = overdueCount + dueSoonCount;
@@ -74,10 +99,14 @@ export default function Header({ onOpenMobileNav }) {
 
           <button
             type="button"
-            className="px-5 py-2.5 rounded-full bg-surface-elevated hover:bg-surface-hover border border-line text-ink-secondary text-sm font-normal cursor-pointer transition-colors"
+            className="px-4 py-2.5 rounded-full bg-surface-elevated hover:bg-surface-hover border border-line text-ink-secondary text-sm font-normal cursor-pointer transition-colors inline-flex items-center gap-2"
             onClick={() => open(AddTransactionSidebar)}
+            title="Add Transaction (Shortcut: N or Ctrl+K)"
           >
-            Add Transaction
+            <span>Add Transaction</span>
+            <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] rounded bg-tint text-ink-muted font-mono">
+              N
+            </kbd>
           </button>
         </div>
       </header>

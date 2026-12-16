@@ -70,6 +70,72 @@
   --theme-loader-dot: #a1a1aa;
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* Core Backgrounds & Surfaces */
+  --theme-app-bg: #f6f7f9;
+  --theme-surface: #ffffff;
+  --theme-surface-elevated: #ffffff;
+  --theme-surface-hover: #f1f3f6;
+  --theme-nav-active: #ebeef3;
+  --theme-nav-hover: #f2f4f8;
+  --theme-backdrop: rgba(15, 23, 42, 0.35);
+
+  /* Typography / Ink Hierarchy - Soft, glare-free light mode palette */
+  --theme-ink-primary: #111827;
+  --theme-ink-secondary: #1f2937;
+  --theme-ink-body: #374151;
+  --theme-ink-muted: #6b7280;
+  --theme-ink-subtle: #6b7280;
+  --theme-ink-faint: #9ca3af;
+  --theme-ink-placeholder: #9ca3af;
+
+  /* Primary Contrast CTA (buttons, active pills) */
+  --theme-cta-bg: #18181b;
+  --theme-cta-hover: #27272a;
+  --theme-cta-ink: #fafafa;
+  --theme-cta-badge-bg: rgba(255, 255, 255, 0.16);
+  --theme-cta-badge-ink: #fafafa;
+
+  /* Borders & Translucent Fills */
+  --theme-border-faint: rgba(15, 23, 42, 0.05);
+  --theme-border-subtle: rgba(15, 23, 42, 0.08);
+  --theme-border-default: rgba(15, 23, 42, 0.12);
+  --theme-border-strong: rgba(15, 23, 42, 0.2);
+  --theme-border-focus: rgba(15, 23, 42, 0.32);
+
+  --theme-tint-subtle: rgba(15, 23, 42, 0.03);
+  --theme-tint-default: rgba(15, 23, 42, 0.05);
+  --theme-tint-hover: rgba(15, 23, 42, 0.08);
+  --theme-tint-active: rgba(15, 23, 42, 0.12);
+
+  /* Brand & Semantic Status Colors */
+  --theme-accent: #d9553b;
+  --theme-accent-soft: rgba(217, 85, 59, 0.14);
+  --theme-accent-mild: #4b5563;
+  --theme-green: #16a34a;
+  --theme-green-soft: rgba(22, 163, 74, 0.12);
+  --theme-red: #dc2626;
+  --theme-red-soft: rgba(220, 38, 38, 0.11);
+
+  /* Wallet Card Surfaces & Peeking Deck */
+  --theme-wallet-card-bg: linear-gradient(135deg, #1f2430 0%, #151923 55%, #0f1219 100%);
+  --theme-wallet-deck-0: linear-gradient(135deg, #1f2430 0%, #151923 55%, #0f1219 100%);
+  --theme-wallet-deck-1: linear-gradient(135deg, #1c2b3a 0%, #131e2a 55%, #0c141d 100%);
+  --theme-wallet-deck-2: linear-gradient(135deg, #322124 0%, #241719 55%, #170e10 100%);
+  --theme-wallet-deck-3: linear-gradient(135deg, #1a2e25 0%, #12211a 55%, #0b1611 100%);
+  --theme-wallet-peek-bg: linear-gradient(135deg, #272c3a 0%, #1b1f29 100%);
+  --theme-wallet-peek-ink: #f8fafc;
+  --theme-wallet-peek-muted: #cbd5e1;
+
+  /* Chrome, Shadows & Loader */
+  --theme-scrollbar-thumb: rgba(15, 23, 42, 0.18);
+  --theme-scrollbar-thumb-hover: rgba(15, 23, 42, 0.3);
+  --theme-shadow-dropdown: 0px 10px 25px rgba(15, 23, 42, 0.08);
+  --theme-loader-dot: #6b7280;
+}
+
 @theme inline {
   --font-aeonik: var(--font-aeonik);
   --font-inter: var(--font-inter);
