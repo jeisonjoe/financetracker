@@ -61,7 +61,7 @@ export default function Header({ onOpenMobileNav }) {
 
   return (
     <>
-      <header className="sticky top-0 z-20 flex w-full px-5 sm:px-8 lg:px-10 py-4 sm:py-5 items-center justify-between gap-4 bg-surface/90 backdrop-blur-md border-b border-line-faint">
+      <header className="sticky top-0 z-30 shrink-0 flex w-full px-5 sm:px-8 lg:px-10 py-4 items-center justify-between gap-4 bg-app-bg border-b border-line-subtle">
         <div className="flex items-center gap-3 min-w-0">
           {onOpenMobileNav && (
             <button
