@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { BiCopy, BiDownload, BiEdit, BiSearch, BiTag, BiTrash } from "react-icons/bi";
+import { BiCalendar, BiCopy, BiDownload, BiEdit, BiListUl, BiSearch, BiTag, BiTrash } from "react-icons/bi";
+import TransactionsCalendarView from "./TransactionsCalendarView";
 import { toast } from "sonner";
 import { cFormat } from "@/app/utils/currencyFormat";
 import {
@@ -106,6 +107,7 @@ export default function TransactionsWidget({
   const [bulkDeleteModalOpen, setBulkDeleteModalOpen] = useState(false);
   const [bulkTagInput, setBulkTagInput] = useState("");
   const [exportOpen, setExportOpen] = useState(false);
+  const [viewMode, setViewMode] = useState("list"); // "list" | "calendar"
 
   useEffect(() => {
     if (urlCategory && urlCategory !== categoryFilter) {
@@ -462,6 +464,35 @@ export default function TransactionsWidget({
             )}
 
             {!compact && (
+              <div className="flex items-center bg-surface border border-line-subtle p-0.5 rounded-full">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("list")}
+                  className={`px-2.5 py-1.5 rounded-full text-xs inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                    viewMode === "list"
+                      ? "bg-tint-active text-ink-primary font-medium"
+                      : "text-ink-subtle hover:text-ink-body"
+                  }`}
+                >
+                  <BiListUl size={14} />
+                  <span className="hidden sm:inline">List</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("calendar")}
+                  className={`px-2.5 py-1.5 rounded-full text-xs inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                    viewMode === "calendar"
+                      ? "bg-tint-active text-ink-primary font-medium"
+                      : "text-ink-subtle hover:text-ink-body"
+                  }`}
+                >
+                  <BiCalendar size={14} />
+                  <span className="hidden sm:inline">Calendar</span>
+                </button>
+              </div>
+            )}
+
+            {!compact && (
               <div className="relative">
                 <button
                   type="button"
@@ -574,6 +605,13 @@ export default function TransactionsWidget({
           </div>
         )}
 
+        {viewMode === "calendar" && !compact ? (
+          <TransactionsCalendarView
+            items={items}
+            currency={currency}
+            onSelectTransaction={handleEdit}
+          />
+        ) : (
         <div className="grow overflow-y-auto scrollbar-minimal pr-1">
           {Object.entries(groupedData).map(([date, groupItems]) => (
             <div key={date} className="flex flex-col gap-1 py-1.5">
@@ -781,6 +819,7 @@ export default function TransactionsWidget({
             </div>
           )}
         </div>
+        )}
       </div>
 
       <ActionModal
