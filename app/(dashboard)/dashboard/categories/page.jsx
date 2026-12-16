@@ -17,7 +17,7 @@ import {
 } from "react-icons/bi";
 import { toast } from "sonner";
 import AddCategoryPane from "@/app/(dashboard)/components/AddCategoryPane";
-import AddTransactionSidebar from "@/app/(dashboard)/components/AddTransactionSidebar";
+import { TransactionQuickViewPane } from "@/app/(dashboard)/components/AggregationTransactionsPane";
 import ActionModal from "@/app/components/ActionModal";
 import Modal from "@/app/components/Modal";
 import Dropdown from "@/app/components/Dropdown";
@@ -715,7 +715,7 @@ export default function CategoriesPage() {
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-ink-secondary">Transactions ({selectedCategoryTransactions.length})</span>
-                  <span className="text-ink-muted">Click any item to edit</span>
+                  <span className="text-ink-muted">Click any item to view</span>
                 </div>
 
                 {catTxLoading ? (
@@ -745,7 +745,7 @@ export default function CategoriesPage() {
                       return (
                         <div
                           key={tx.id}
-                          onClick={() => open(AddTransactionSidebar, { transaction: tx })}
+                          onClick={() => open(TransactionQuickViewPane, { transaction: tx })}
                           className="group flex items-center justify-between gap-3 p-3 rounded-xl bg-surface border border-line-faint hover:border-line hover:bg-surface-elevated/60 transition-colors cursor-pointer"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">

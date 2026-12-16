@@ -71,7 +71,7 @@ function normalizeTx(txn) {
   };
 }
 
-function TransactionQuickView({ tx, currency, backLabel, onBack, onEdit }) {
+function TransactionQuickView({ tx, currency, backLabel, onBack, onEdit, showBack = true }) {
   const isExpense = tx.type === "expense";
   const isIncome = tx.type === "income";
   const isTransfer = tx.type === "transfer";
@@ -88,14 +88,18 @@ function TransactionQuickView({ tx, currency, backLabel, onBack, onEdit }) {
   return (
     <div className="h-full flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2 pb-3 border-b border-line-subtle">
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink-primary px-2.5 py-1.5 rounded-full bg-surface hover:bg-surface-hover border border-line-subtle transition-colors cursor-pointer"
-        >
-          <BiChevronLeft size={16} />
-          <span className="truncate max-w-[160px]">{backLabel}</span>
-        </button>
+        {showBack ? (
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink-primary px-2.5 py-1.5 rounded-full bg-surface hover:bg-surface-hover border border-line-subtle transition-colors cursor-pointer"
+          >
+            <BiChevronLeft size={16} />
+            <span className="truncate max-w-[160px]">{backLabel}</span>
+          </button>
+        ) : (
+          <span className="text-xs text-ink-subtle">Transaction Details</span>
+        )}
 
         <button
           type="button"
@@ -224,6 +228,33 @@ function TransactionQuickView({ tx, currency, backLabel, onBack, onEdit }) {
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Standalone RHS drawer pane for read-only Transaction Quick View.
+ */
+export function TransactionQuickViewPane({ transaction }) {
+  const { user } = useAuth();
+  const currency = user?.currency || "INR";
+  const { open, close } = useRhsSidebarStore();
+
+  const normalized = useMemo(
+    () => (transaction ? normalizeTx(transaction) : null),
+    [transaction]
+  );
+
+  if (!normalized) return null;
+
+  return (
+    <TransactionQuickView
+      tx={normalized}
+      currency={currency}
+      backLabel="Close"
+      showBack={false}
+      onBack={close}
+      onEdit={() => open(AddTransactionSidebar, { transaction })}
+    />
   );
 }
 
