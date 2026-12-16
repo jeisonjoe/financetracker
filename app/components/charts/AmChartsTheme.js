@@ -22,16 +22,36 @@ export const AM_PALETTE = [
 ];
 
 export const AM_COLORS = {
-  accent: am5.color("#e16449"),
-  green: am5.color("#4ade80"),
-  sky: am5.color("#38bdf8"),
-  inkPrimary: am5.color("#e6e6ea"),
-  inkSecondary: am5.color("#c8c8cf"),
-  inkMuted: am5.color("#9696a2"),
-  inkSubtle: am5.color("#7c7c88"),
-  grid: am5.color("#ffffff"),
-  surfaceElevated: am5.color("#18181b"),
-  borderSubtle: am5.color("#27272a"),
+  get accent() {
+    return am5.color(isLightThemeActive() ? "#c8462c" : "#e16449");
+  },
+  get green() {
+    return am5.color(isLightThemeActive() ? "#15803d" : "#4ade80");
+  },
+  get sky() {
+    return am5.color(isLightThemeActive() ? "#0284c7" : "#38bdf8");
+  },
+  get inkPrimary() {
+    return am5.color(isLightThemeActive() ? "#0f172a" : "#e6e6ea");
+  },
+  get inkSecondary() {
+    return am5.color(isLightThemeActive() ? "#1e293b" : "#c8c8cf");
+  },
+  get inkMuted() {
+    return am5.color(isLightThemeActive() ? "#475569" : "#9696a2");
+  },
+  get inkSubtle() {
+    return am5.color(isLightThemeActive() ? "#64748b" : "#7c7c88");
+  },
+  get grid() {
+    return am5.color(isLightThemeActive() ? "#0f172a" : "#ffffff");
+  },
+  get surfaceElevated() {
+    return am5.color(isLightThemeActive() ? "#ffffff" : "#18181b");
+  },
+  get borderSubtle() {
+    return am5.color(isLightThemeActive() ? "#e2e8f0" : "#27272a");
+  },
 };
 
 export function isLightThemeActive() {

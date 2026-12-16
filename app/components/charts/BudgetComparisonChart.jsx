@@ -210,7 +210,7 @@ export default function BudgetComparisonChart({
       {/* Legend */}
       <div className="flex items-center gap-3 text-xs text-ink-subtle px-1">
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-sm bg-white/10 border border-white/20 shrink-0" />
+          <span className="w-2.5 h-2.5 rounded-sm bg-tint border border-line-strong shrink-0" />
           <span>Budget Cap</span>
         </div>
         <div className="flex items-center gap-1.5">

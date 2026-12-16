@@ -63,7 +63,7 @@ function CardNetworkLogo({ type = "card", name = "" }) {
 
   if (isCash) {
     return (
-      <span className="text-[10px] font-mono text-ink-muted/80 px-2 py-0.5 rounded bg-white/5 border border-white/10">
+      <span className="text-[10px] font-mono text-[var(--theme-wallet-peek-muted)] px-2 py-0.5 rounded bg-white/10 border border-white/15">
         Cash
       </span>
     );
@@ -175,11 +175,11 @@ export default function StreamsWidget() {
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-xs font-medium text-ink-secondary truncate max-w-[170px]">
+                <span className="text-xs font-medium text-[var(--theme-wallet-peek-ink)] truncate max-w-[170px]">
                   {nextWallet.name}
                 </span>
               </div>
-              <span className="text-[10px] capitalize font-medium px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-ink-muted">
+              <span className="text-[10px] capitalize font-medium px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-[var(--theme-wallet-peek-muted)]">
                 {nextWallet.type || "Card"}
               </span>
             </button>
@@ -188,7 +188,7 @@ export default function StreamsWidget() {
           {/* Front active card */}
           <div
             onClick={cycleCard}
-            className={`group relative z-10 rounded-2xl border border-white/10 ring-1 ring-inset ring-white/5 p-5 sm:p-6 h-[245px] flex flex-col justify-between transition-all duration-300 text-ink-primary overflow-hidden shadow-lg ${
+            className={`group relative z-10 rounded-2xl border border-white/10 ring-1 ring-inset ring-white/5 p-5 sm:p-6 h-[245px] flex flex-col justify-between transition-all duration-300 text-[var(--theme-wallet-peek-ink)] overflow-hidden shadow-lg ${
               count > 1 ? "cursor-pointer hover:border-white/20 hover:scale-[1.008]" : ""
             } ${DECK_THEME_CLASSES[safeIndex % DECK_THEME_CLASSES.length]}`}
           >
@@ -200,12 +200,12 @@ export default function StreamsWidget() {
 
             {/* Top Row: Bank / Wallet Name & Contactless + Card Type Badge */}
             <div className="flex items-center justify-between gap-3 relative z-10">
-              <span className="text-sm font-medium text-ink-primary tracking-normal truncate">
+              <span className="text-sm font-medium text-[var(--theme-wallet-peek-ink)] tracking-normal truncate">
                 {activeWallet.name}
               </span>
               <div className="flex items-center gap-2 shrink-0">
-                <ContactlessIcon className="w-4 h-4 text-ink-muted/70" />
-                <span className="text-[10px] capitalize font-medium px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-ink-secondary">
+                <ContactlessIcon className="w-4 h-4 text-[var(--theme-wallet-peek-muted)]" />
+                <span className="text-[10px] capitalize font-medium px-2 py-0.5 rounded-full bg-white/10 border border-white/15 text-[var(--theme-wallet-peek-ink)]">
                   {activeWallet.type || "Debit"}
                 </span>
               </div>
@@ -214,7 +214,7 @@ export default function StreamsWidget() {
             {/* Middle Row: EMV Chip & Masked Card Digits */}
             <div className="flex items-center justify-between gap-4 pt-3 pb-1 relative z-10">
               <EmvChip />
-              <span className="font-mono text-xs text-ink-muted/80 tabular-nums select-none">
+              <span className="font-mono text-xs text-[var(--theme-wallet-peek-muted)] tabular-nums select-none">
                 •••• {getCardLast4(activeWallet)}
               </span>
             </div>
@@ -222,18 +222,18 @@ export default function StreamsWidget() {
             {/* Bottom Row: Balance & Network Logo */}
             <div className="flex items-end justify-between gap-4 pt-2 relative z-10">
               <div className="flex flex-col gap-0.5">
-                <span className="text-[11px] text-ink-subtle font-normal tracking-normal">
+                <span className="text-[11px] text-[var(--theme-wallet-peek-muted)] font-normal tracking-normal">
                   Current Balance
                 </span>
-                <div className="flex items-baseline text-ink-primary tabular-nums">
-                  <span className="text-sm font-normal text-ink-muted mr-1">
+                <div className="flex items-baseline text-[var(--theme-wallet-peek-ink)] tabular-nums">
+                  <span className="text-sm font-normal text-[var(--theme-wallet-peek-muted)] mr-1">
                     {parts.sign}
                     {parts.symbol}
                   </span>
                   <span className="text-3xl sm:text-4xl font-light tracking-tight">
                     {parts.whole}
                   </span>
-                  <span className="text-sm font-light text-ink-subtle ml-0.5">
+                  <span className="text-sm font-light text-[var(--theme-wallet-peek-muted)] ml-0.5">
                     .{parts.decimal}
                   </span>
                 </div>
