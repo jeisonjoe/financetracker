@@ -121,8 +121,8 @@ export default function BudgetsSidebar({
       {/* Budget vs Actual Comparison Chart Card */}
       {breakdown.length > 0 && (
         <div className="bg-surface-elevated/50 rounded-2xl border border-line-subtle p-5 flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <div className="flex flex-col">
+          <div className="flex flex-wrap items-start justify-between gap-2.5">
+            <div className="flex flex-col min-w-0">
               <h2 className="text-base font-normal text-ink-secondary">
                 {chartMode === "bars"
                   ? "Budget vs. Spent"
@@ -139,11 +139,11 @@ export default function BudgetsSidebar({
               </span>
             </div>
 
-            <div className="flex items-center gap-1 bg-surface p-0.5 rounded-full border border-line-subtle text-xs">
+            <div className="flex items-center gap-1 bg-surface p-0.5 rounded-full border border-line-subtle text-xs shrink-0">
               <button
                 type="button"
                 onClick={() => onChangeChartMode("bars")}
-                className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer whitespace-nowrap ${
                   chartMode === "bars"
                     ? "bg-tint-active text-ink-primary font-medium"
                     : "text-ink-muted hover:text-ink-secondary"
@@ -154,7 +154,7 @@ export default function BudgetsSidebar({
               <button
                 type="button"
                 onClick={() => onChangeChartMode("line")}
-                className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer whitespace-nowrap ${
                   chartMode === "line"
                     ? "bg-tint-active text-ink-primary font-medium"
                     : "text-ink-muted hover:text-ink-secondary"
@@ -165,7 +165,7 @@ export default function BudgetsSidebar({
               <button
                 type="button"
                 onClick={() => onChangeChartMode("history")}
-                className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer whitespace-nowrap ${
                   chartMode === "history"
                     ? "bg-tint-active text-ink-primary font-medium"
                     : "text-ink-muted hover:text-ink-secondary"
@@ -177,7 +177,7 @@ export default function BudgetsSidebar({
           </div>
 
           {chartMode === "bars" ? (
-            <BudgetComparisonChart categories={breakdown} currency={currency} height={200} />
+            <BudgetComparisonChart categories={breakdown} currency={currency} height={235} />
           ) : chartMode === "line" ? (
             <RunwayLineChart
               dailyTrend={analytics?.dailyTrend || []}
