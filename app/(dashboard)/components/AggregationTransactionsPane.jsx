@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { BiChevronLeft, BiChevronRight, BiEdit } from "react-icons/bi";
 import LoadingAnim from "@/app/components/LoadingAnim";
@@ -87,8 +87,8 @@ function TransactionQuickView({ tx, currency, backLabel, onBack, onEdit, showBac
 
   return (
     <div className="h-full flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2 pb-3 border-b border-line-subtle">
-        {showBack ? (
+      {showBack && (
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-line-subtle">
           <button
             type="button"
             onClick={onBack}
@@ -97,19 +97,17 @@ function TransactionQuickView({ tx, currency, backLabel, onBack, onEdit, showBac
             <BiChevronLeft size={16} />
             <span className="truncate max-w-[160px]">{backLabel}</span>
           </button>
-        ) : (
-          <span className="text-xs text-ink-subtle">Transaction Details</span>
-        )}
 
-        <button
-          type="button"
-          onClick={onEdit}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary px-3 py-1.5 rounded-full bg-surface hover:bg-surface-hover border border-line-subtle transition-colors cursor-pointer"
-        >
-          <BiEdit size={14} />
-          <span>Edit</span>
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={onEdit}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary px-3 py-1.5 rounded-full bg-surface hover:bg-surface-hover border border-line-subtle transition-colors cursor-pointer"
+          >
+            <BiEdit size={14} />
+            <span>Edit</span>
+          </button>
+        </div>
+      )}
 
       {/* Amount & Title Hero */}
       <div className="rounded-2xl bg-surface border border-line-faint p-4 flex flex-col gap-2">
@@ -117,9 +115,21 @@ function TransactionQuickView({ tx, currency, backLabel, onBack, onEdit, showBac
           <span className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full ${typeBadgeClass}`}>
             {typeLabel}
           </span>
-          {tx.dateLabel && (
-            <span className="text-xs text-ink-subtle tabular-nums">{tx.dateLabel}</span>
-          )}
+          <div className="flex items-center gap-2">
+            {tx.dateLabel && (
+              <span className="text-xs text-ink-subtle tabular-nums">{tx.dateLabel}</span>
+            )}
+            {!showBack && (
+              <button
+                type="button"
+                onClick={onEdit}
+                className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink-primary px-2.5 py-1 rounded-full bg-surface-elevated hover:bg-surface-hover border border-line-subtle transition-colors cursor-pointer"
+              >
+                <BiEdit size={13} />
+                <span>Edit</span>
+              </button>
+            )}
+          </div>
         </div>
 
         <div
@@ -237,7 +247,11 @@ function TransactionQuickView({ tx, currency, backLabel, onBack, onEdit, showBac
 export function TransactionQuickViewPane({ transaction }) {
   const { user } = useAuth();
   const currency = user?.currency || "INR";
-  const { open, close } = useRhsSidebarStore();
+  const { open, close, setProps } = useRhsSidebarStore();
+
+  useEffect(() => {
+    setProps({ title: "Transaction Details" });
+  }, [setProps]);
 
   const normalized = useMemo(
     () => (transaction ? normalizeTx(transaction) : null),
