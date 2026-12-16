@@ -139,6 +139,14 @@ export default function CategoriesPage() {
     [analytics?.categoryBreakdown]
   );
 
+  const breakdownByName = useMemo(
+    () =>
+      new Map(
+        (analytics?.categoryBreakdown || []).map((item) => [item.name, item])
+      ),
+    [analytics?.categoryBreakdown]
+  );
+
   const subSpentMap = useMemo(() => {
     const map = new Map();
     for (const cat of analytics?.categoryBreakdown || []) {
