@@ -8,6 +8,7 @@ import AddCategoryPane from "@/app/(dashboard)/components/AddCategoryPane";
 import ProgressRing from "@/app/components/ProgressRing";
 import LoadingAnim from "@/app/components/LoadingAnim";
 import RenderIcon from "@/app/components/RenderIcon";
+import { resolveCategoryColor } from "@/app/components/charts/AmChartsTheme";
 import { useGlobalPeriod } from "@/app/store/PeriodStore";
 import { useAuth } from "@/app/contexts/AuthContext";
 import {
@@ -146,6 +147,43 @@ export default function BudgetsPage() {
   const rawPct =
     stats.totalBudget > 0 ? Math.round((totalSpent / stats.totalBudget) * 100) : 0;
   const ringPct = Math.min(100, rawPct);
+  const pace = analytics?.spendingPace || null;
+  const daysElapsed = pace?.daysElapsed || new Date().getDate();
+  const daysRemaining =
+    pace?.daysRemaining ??
+    Math.max(
+      1,
+      new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() -
+        new Date().getDate() +
+        1
+    );
+  const totalCycleDays = Math.max(1, daysElapsed + daysRemaining - 1);
+  const todayPacePct = Math.min(98, Math.max(2, Math.round((daysElapsed / totalCycleDays) * 100)));
+  const dailySafeLeft =
+    stats.totalBudget > 0 && remainingTotal > 0
+      ? Math.round(remainingTotal / Math.max(1, daysRemaining))
+      : 0;
+
+  const budgetedSegments = useMemo(() => {
+    if (stats.totalBudget <= 0) return [];
+    const denom = Math.max(stats.totalBudget, totalSpent);
+    return budgetCategories
+      .map((cat, idx) => {
+        const limit = getEffectiveBudget(cat);
+        if (limit <= 0) return null;
+        const spent = spentByName.get(cat.name) || 0;
+        if (spent <= 0) return null;
+        const catMeta = (analytics?.categoryBreakdown || []).find((b) => b.name === cat.name);
+        const hex = resolveCategoryColor(catMeta?.color || cat.icon?.color, idx);
+        return {
+          name: cat.name,
+          spent,
+          hex,
+          widthPct: (spent / denom) * 100,
+        };
+      })
+      .filter(Boolean);
+  }, [budgetCategories, draftBudgets, spentByName, stats.totalBudget, totalSpent, analytics?.categoryBreakdown]);
 
   const cashflow = planning?.cashflow;
   const plannedIncome = cashflow?.plannedIncome || 0;
@@ -209,48 +247,44 @@ export default function BudgetsPage() {
 
   return (
     <div className="flex flex-col gap-5 pb-8">
-      {/* Unified Hero Summary Card */}
-      <section className="bg-surface-elevated/50 rounded-2xl border border-line-subtle p-5 sm:p-6 animate-fade-up">
+      {/* Cashew-style Hero Budget Summary Card */}
+      <section className="bg-surface-elevated/50 rounded-2xl border border-line-subtle p-5 sm:p-6 animate-fade-up flex flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-5">
           <div className="flex items-center gap-4 min-w-0">
             <ProgressRing
               percent={ringPct}
-              size={72}
-              strokeWidth={6}
+              size={76}
+              strokeWidth={7}
               colorClass={
                 stats.totalBudget > 0 && totalSpent > stats.totalBudget
-                  ? "text-red-100"
-                  : "text-green-100"
+                  ? "text-red-500"
+                  : "text-emerald-500"
               }
               label={`${rawPct}%`}
             />
 
-            <div className="min-w-0">
-              <div className="text-lg sm:text-xl font-normal text-ink-primary tabular-nums truncate">
+            <div className="min-w-0 flex flex-col gap-1">
+              <div className="flex flex-wrap items-baseline gap-2.5">
+                <span className="text-xl sm:text-2xl font-semibold text-ink-primary tabular-nums">
+                  {stats.totalBudget > 0
+                    ? remainingTotal < 0
+                      ? `${cFormat(Math.abs(remainingTotal), { currency })} over budget`
+                      : `${cFormat(remainingTotal, { currency })} left to spend`
+                    : "Set your monthly category limits"}
+                </span>
+                {stats.totalBudget > 0 && dailySafeLeft > 0 && (
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 font-medium tabular-nums">
+                    {cFormat(dailySafeLeft, { currency })}/day for {daysRemaining}d
+                  </span>
+                )}
+              </div>
+              <p className="text-xs sm:text-sm text-ink-subtle tabular-nums">
                 {stats.totalBudget > 0
                   ? `${cFormat(totalSpent, { currency })} spent of ${cFormat(
                       stats.totalBudget,
                       { currency }
-                    )}`
-                  : "Set your monthly category limits"}
-              </div>
-              <p className="text-xs sm:text-sm text-ink-subtle mt-1 tabular-nums">
-                {stats.totalBudget > 0 ? (
-                  <>
-                    <span
-                      className={
-                        remainingTotal < 0 ? "text-red-100" : "text-green-100"
-                      }
-                    >
-                      {remainingTotal < 0
-                        ? `${cFormat(Math.abs(remainingTotal), { currency })} over budget`
-                        : `${cFormat(remainingTotal, { currency })} left`}
-                    </span>
-                    {` · ${stats.budgetedCount} of ${budgetCategories.length} categories capped`}
-                  </>
-                ) : (
-                  `${budgetCategories.length} expense categories ready for monthly limits`
-                )}
+                    )} · ${stats.budgetedCount} of ${budgetCategories.length} categories capped`
+                  : `${budgetCategories.length} expense categories ready for monthly limits`}
               </p>
             </div>
           </div>
@@ -273,6 +307,35 @@ export default function BudgetsPage() {
             </button>
           </div>
         </div>
+
+        {/* Cashew Segmented Budget Bar + Today Pace Marker */}
+        {stats.totalBudget > 0 && (
+          <div className="flex flex-col gap-1.5">
+            <div className="relative w-full h-3.5 rounded-full bg-tint overflow-hidden flex gap-0.5 p-0.5">
+              {budgetedSegments.map((seg) => (
+                <div
+                  key={seg.name}
+                  title={`${seg.name}: ${cFormat(seg.spent, { currency })}`}
+                  style={{
+                    width: `${Math.max(seg.widthPct, 1)}%`,
+                    backgroundColor: seg.hex,
+                  }}
+                  className="h-full first:rounded-l-full last:rounded-r-full transition-all duration-300"
+                />
+              ))}
+              <div
+                className="absolute top-0 bottom-0 w-0.5 bg-ink-primary/80 z-10"
+                style={{ left: `${todayPacePct}%` }}
+                title={`Today · ${todayPacePct}% through period`}
+              />
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-ink-subtle tabular-nums">
+              <span>0%</span>
+              <span>Today ({todayPacePct}% of period elapsed)</span>
+              <span>{cFormat(stats.totalBudget, { currency })}</span>
+            </div>
+          </div>
+        )}
 
         {/* Integrated Cashflow Snapshot */}
         {(() => {
@@ -409,7 +472,7 @@ export default function BudgetsPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {filteredCategories.map((cat) => {
+              {filteredCategories.map((cat, idx) => {
                 const subs = subcategoriesByParentId.get(String(cat.id)) || [];
                 const spent = spentByName.get(cat.name) || 0;
                 const effectiveLimit = getEffectiveBudget(cat);
@@ -424,7 +487,8 @@ export default function BudgetsPage() {
                 const catMeta = breakdownByName.get(cat.name) || {};
                 const hasRollover = Boolean(catMeta.rollover ?? cat.icon?.rollover);
                 const carryover = catMeta.carryover || 0;
-                const catColor = catMeta.color || cat.icon?.color;
+                const hex = resolveCategoryColor(catMeta.color || cat.icon?.color, idx);
+                const txnCount = catMeta.count || 0;
 
                 const rawValue =
                   draftBudgets[cat.id] !== undefined
@@ -434,10 +498,10 @@ export default function BudgetsPage() {
                     : "";
 
                 const barColor = isOver
-                  ? "bg-red-100"
+                  ? "#ef4444"
                   : progressPct >= 80
-                  ? "bg-accent"
-                  : "bg-green-100";
+                  ? "#f59e0b"
+                  : hex;
 
                 return (
                   <div
@@ -446,19 +510,19 @@ export default function BudgetsPage() {
                       isDirty
                         ? "border-line-strong"
                         : isOver
-                        ? "border-red-100/40"
+                        ? "border-red-500/35"
                         : "border-line-faint hover:border-line"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2.5">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="relative w-10 h-10 rounded-xl bg-tint text-ink-secondary flex items-center justify-center shrink-0">
-                          {catColor && (
-                            <span
-                              className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-surface"
-                              style={{ backgroundColor: catColor }}
-                            />
-                          )}
+                        <div
+                          className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105"
+                          style={{
+                            backgroundColor: `${hex}1f`,
+                            color: hex,
+                          }}
+                        >
                           <RenderIcon
                             icon={cat.icon}
                             name={cat.name}
@@ -470,6 +534,9 @@ export default function BudgetsPage() {
                             <span>{cat.name}</span>
                           </div>
                           <div className="text-xs text-ink-subtle tabular-nums">
+                            {txnCount > 0
+                              ? `${txnCount} ${txnCount === 1 ? "txn" : "txns"} · `
+                              : ""}
                             Spent {cFormat(spent, { currency })}
                           </div>
                         </div>
@@ -478,10 +545,10 @@ export default function BudgetsPage() {
                       <div className="flex items-center gap-1 shrink-0">
                         {effectiveLimit > 0 ? (
                           <span
-                            className={`text-xs px-2 py-0.5 rounded-full tabular-nums ${
+                            className={`text-xs px-2.5 py-0.5 rounded-full font-medium tabular-nums ${
                               isOver
-                                ? "bg-red-10 text-red-100"
-                                : "bg-tint-subtle text-ink-muted"
+                                ? "bg-red-500/10 text-red-500"
+                                : "bg-tint-subtle text-ink-secondary"
                             }`}
                           >
                             {isOver
@@ -512,8 +579,8 @@ export default function BudgetsPage() {
                           <span
                             className={
                               carryover > 0
-                                ? "text-green-100 font-medium"
-                                : "text-red-100 font-medium"
+                                ? "text-emerald-500 font-medium"
+                                : "text-red-500 font-medium"
                             }
                           >
                             {carryover > 0
@@ -532,38 +599,28 @@ export default function BudgetsPage() {
                       </div>
                     )}
 
-                    <div className="relative w-full h-2 rounded-full bg-tint">
+                    {/* Cashew-style Thick Pill Progress Bar */}
+                    <div className="relative w-full h-2.5 rounded-full bg-tint overflow-hidden">
                       <div
-                        className={`h-full rounded-full transition-all duration-300 ${barColor}`}
-                        style={{ width: `${progressPct}%` }}
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{
+                          width: `${effectiveLimit > 0 ? Math.max(progressPct, spent > 0 ? 3 : 0) : 0}%`,
+                          backgroundColor: barColor,
+                        }}
                       />
                       {effectiveLimit > 0 && (
                         <div
-                          className="absolute -top-0.5 -bottom-0.5 w-0.5 bg-ink-primary/70 rounded-full"
-                          style={{
-                            left: `${Math.min(
-                              98,
-                              Math.max(
-                                2,
-                                Math.round(
-                                  (new Date().getDate() /
-                                    new Date(
-                                      new Date().getFullYear(),
-                                      new Date().getMonth() + 1,
-                                      0
-                                    ).getDate()) *
-                                    100
-                                )
-                              )
-                            )}%`,
-                          }}
+                          className="absolute top-0 bottom-0 w-0.5 bg-ink-primary/70 rounded-full"
+                          style={{ left: `${todayPacePct}%` }}
                           title="Today's calendar pace"
                         />
                       )}
                     </div>
 
                     <div className="flex items-center justify-between gap-2 pt-0.5">
-                      <span className="text-xs text-ink-subtle">Monthly limit</span>
+                      <span className="text-xs text-ink-subtle tabular-nums">
+                        {effectiveLimit > 0 ? `${progressPct}% used` : "Set monthly cap"}
+                      </span>
                       <div className="flex items-center bg-surface-elevated border border-line rounded-full px-3 py-1 gap-1.5 focus-within:border-line-focus">
                         <span className="text-xs text-ink-subtle">{symbol}</span>
                         <input
@@ -616,18 +673,19 @@ export default function BudgetsPage() {
                             return (
                               <div
                                 key={sub.id}
-                                className="flex flex-col gap-1 p-2 bg-surface-elevated/40 rounded-xl border border-line-faint"
+                                className="flex flex-col gap-1.5 p-2 bg-surface-elevated/40 rounded-xl border border-line-faint"
                               >
                                 <div className="flex items-center justify-between gap-2 text-xs">
                                   <div className="flex items-center gap-1.5 min-w-0">
-                                    <span className="text-ink-subtle text-[11px]">
-                                      ↳
-                                    </span>
+                                    <span
+                                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                                      style={{ backgroundColor: hex }}
+                                    />
                                     <span className="truncate text-ink-body font-medium">
                                       {sub.name}
                                     </span>
                                     <span className="text-[11px] text-ink-subtle tabular-nums">
-                                      Spent {cFormat(subSpent, { currency })}
+                                      {cFormat(subSpent, { currency })}
                                     </span>
                                   </div>
                                   <div className="flex items-center gap-1">
@@ -646,17 +704,18 @@ export default function BudgetsPage() {
                                           [sub.id]: e.target.value,
                                         }))
                                       }
-                                      className="w-16 bg-surface border border-line rounded px-1.5 py-0.5 text-xs text-ink-primary placeholder:text-ink-placeholder text-right tabular-nums focus:outline-none focus:border-line-focus"
+                                      className="w-16 bg-surface border border-line rounded-full px-2 py-0.5 text-xs text-ink-primary placeholder:text-ink-placeholder text-right tabular-nums focus:outline-none focus:border-line-focus"
                                     />
                                   </div>
                                 </div>
                                 {subEffectiveLimit > 0 && (
-                                  <div className="w-full h-1 rounded-full bg-tint overflow-hidden">
+                                  <div className="w-full h-1.5 rounded-full bg-tint overflow-hidden">
                                     <div
-                                      className={`h-full rounded-full transition-all duration-300 ${
-                                        subIsOver ? "bg-red-100" : "bg-ink-muted"
-                                      }`}
-                                      style={{ width: `${subProgressPct}%` }}
+                                      className="h-full rounded-full transition-all duration-300"
+                                      style={{
+                                        width: `${subProgressPct}%`,
+                                        backgroundColor: subIsOver ? "#ef4444" : hex,
+                                      }}
                                     />
                                   </div>
                                 )}

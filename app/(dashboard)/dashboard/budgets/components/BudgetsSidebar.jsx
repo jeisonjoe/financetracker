@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { BiTrendingUp } from "react-icons/bi";
 import RenderIcon from "@/app/components/RenderIcon";
+import { resolveCategoryColor } from "@/app/components/charts/AmChartsTheme";
 import BudgetComparisonChart from "@/app/components/charts/BudgetComparisonChart";
 import RunwayLineChart from "@/app/components/charts/RunwayLineChart";
 import { cFormat } from "@/app/utils/currencyFormat";
@@ -236,29 +237,45 @@ export default function BudgetsSidebar({
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            {breakdown.slice(0, 6).map((item) => (
-              <div key={item.name} className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
-                  <div className="flex items-center gap-2 min-w-0">
+            {breakdown.slice(0, 6).map((item, idx) => {
+              const hex = resolveCategoryColor(item.color, idx);
+              return (
+                <div key={item.name} className="flex items-center gap-3">
+                  <div
+                    className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+                    style={{
+                      backgroundColor: `${hex}1f`,
+                      color: hex,
+                    }}
+                  >
                     <RenderIcon
                       icon={item.icon}
                       name={item.name}
-                      props={{ className: "text-base text-ink-muted shrink-0" }}
+                      props={{ className: "text-sm" }}
                     />
-                    <span className="text-ink-body truncate">{item.name}</span>
                   </div>
-                  <span className="text-ink-secondary font-medium tabular-nums shrink-0">
-                    {cFormat(item.spent, { currency })} ({item.sharePercent}%)
-                  </span>
+                  <div className="flex-1 min-w-0 flex flex-col gap-1">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="text-ink-body font-medium truncate">
+                        {item.name}
+                      </span>
+                      <span className="text-ink-secondary font-medium tabular-nums shrink-0">
+                        {cFormat(item.spent, { currency })} ({item.sharePercent}%)
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 rounded-full bg-tint overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{
+                          width: `${Math.max(2, Math.min(100, item.sharePercent))}%`,
+                          backgroundColor: hex,
+                        }}
+                      />
+                    </div>
+                  </div>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-tint overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-ink-muted transition-all duration-300"
-                    style={{ width: `${Math.min(100, item.sharePercent)}%` }}
-                  />
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
