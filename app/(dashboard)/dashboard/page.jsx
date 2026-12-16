@@ -23,6 +23,8 @@ import AnimatedNumber from "@/app/components/AnimatedNumber";
 import Modal from "@/app/components/Modal";
 import RenderIcon from "@/app/components/RenderIcon";
 import { useGlobalPeriod } from "@/app/store/PeriodStore";
+import { useRhsSidebarStore } from "@/app/store/RhsSidebarStore";
+import AggregationTransactionsPane from "../components/AggregationTransactionsPane";
 import CashflowBarChart from "@/app/components/charts/CashflowBarChart";
 import SpendingTrendLineChart from "@/app/components/charts/SpendingTrendLineChart";
 import DailySpendBenchmarkChart from "@/app/components/charts/DailySpendBenchmarkChart";
@@ -40,6 +42,7 @@ const QUICK_GOAL_CHIPS = [500, 1000, 5000];
 
 export default function Page() {
   const { period } = useGlobalPeriod();
+  const { open: openRhs } = useRhsSidebarStore();
   const [hoveredDay, setHoveredDay] = useState(null);
   const [trendChartType, setTrendChartType] = useState("bars"); // "bars" | "cumulative"
   const [categoryPieMode, setCategoryPieMode] = useState("expense"); // "expense" | "income"
@@ -563,7 +566,17 @@ export default function Page() {
               maxItems={5}
               pace={pace}
               showSubcategories={false}
-              linkHref="/dashboard/categories"
+              onSelectCategory={(catName, catObj, hex) =>
+                openRhs(AggregationTransactionsPane, {
+                  title: catName,
+                  category: catName,
+                  type: categoryPieMode === "income" ? "income" : "expense",
+                  period,
+                  color: hex,
+                  icon: catObj?.icon || null,
+                  totalAmount: catObj?.spent ?? null,
+                })
+              }
               footerLink={
                 activeCategoryBreakdown.length > 5 ? (
                   <Link

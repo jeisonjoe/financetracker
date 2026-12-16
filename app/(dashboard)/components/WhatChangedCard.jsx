@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { BiErrorCircle, BiTrendingDown, BiTrendingUp } from "react-icons/bi";
+import { useGlobalPeriod } from "@/app/store/PeriodStore";
+import { useRhsSidebarStore } from "@/app/store/RhsSidebarStore";
 import { cFormat } from "@/app/utils/currencyFormat";
+import AggregationTransactionsPane from "./AggregationTransactionsPane";
 
 export default function WhatChangedCard({
   periodDrivers,
@@ -10,6 +13,8 @@ export default function WhatChangedCard({
   weeklyDigest,
   currency = "INR",
 }) {
+  const { period } = useGlobalPeriod();
+  const { open: openRhs } = useRhsSidebarStore();
   const catDrivers = periodDrivers?.topCategoryDrivers || [];
   const merchDrivers = periodDrivers?.topMerchantDrivers || [];
   const expenseDelta = periodDrivers?.expenseDelta || 0;
@@ -105,10 +110,18 @@ export default function WhatChangedCard({
                 {catDrivers.slice(0, 4).map((item) => {
                   const isUp = item.delta > 0;
                   return (
-                    <Link
+                    <button
                       key={item.name}
-                      href={`/dashboard/transactions?category=${encodeURIComponent(item.name)}`}
-                      className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-surface hover:bg-surface-hover border border-line-faint transition-colors text-xs sm:text-sm"
+                      type="button"
+                      onClick={() =>
+                        openRhs(AggregationTransactionsPane, {
+                          title: item.name,
+                          category: item.name,
+                          type: "expense",
+                          period,
+                        })
+                      }
+                      className="w-full text-left flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-surface hover:bg-surface-hover border border-line-faint transition-colors text-xs sm:text-sm cursor-pointer"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         {isUp ? (
@@ -126,7 +139,7 @@ export default function WhatChangedCard({
                         {isUp ? "+" : "-"}
                         {cFormat(Math.abs(item.delta), { currency })}
                       </span>
-                    </Link>
+                    </button>
                   );
                 })}
               </div>
@@ -139,9 +152,18 @@ export default function WhatChangedCard({
                   {merchDrivers.slice(0, 4).map((m) => {
                     const isUp = m.delta > 0;
                     return (
-                      <div
+                      <button
                         key={m.name}
-                        className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-surface border border-line-faint text-xs sm:text-sm"
+                        type="button"
+                        onClick={() =>
+                          openRhs(AggregationTransactionsPane, {
+                            title: m.name,
+                            search: m.name,
+                            type: "expense",
+                            period,
+                          })
+                        }
+                        className="w-full text-left flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-surface hover:bg-surface-hover border border-line-faint transition-colors text-xs sm:text-sm cursor-pointer"
                       >
                         <span className="text-ink-body truncate">{m.name}</span>
                         <span
@@ -152,7 +174,7 @@ export default function WhatChangedCard({
                           {isUp ? "+" : "-"}
                           {cFormat(Math.abs(m.delta), { currency })}
                         </span>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>

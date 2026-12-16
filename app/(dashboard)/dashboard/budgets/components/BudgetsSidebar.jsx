@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { BiTrendingUp } from "react-icons/bi";
+import { BiChevronRight, BiTrendingUp } from "react-icons/bi";
+import AggregationTransactionsPane from "@/app/(dashboard)/components/AggregationTransactionsPane";
 import RenderIcon from "@/app/components/RenderIcon";
 import { resolveCategoryColor } from "@/app/components/charts/AmChartsTheme";
 import BudgetComparisonChart from "@/app/components/charts/BudgetComparisonChart";
 import RunwayLineChart from "@/app/components/charts/RunwayLineChart";
+import { useRhsSidebarStore } from "@/app/store/RhsSidebarStore";
 import { cFormat } from "@/app/utils/currencyFormat";
 import { getPeriodLabel } from "@/app/utils/dateBounds";
 
@@ -23,6 +25,7 @@ export default function BudgetsSidebar({
   period,
   currency,
 }) {
+  const { open } = useRhsSidebarStore();
   return (
     <div className="lg:col-span-4 flex flex-col gap-5">
       {/* Income Allocation Card */}
@@ -236,13 +239,29 @@ export default function BudgetsSidebar({
             </span>
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
             {breakdown.slice(0, 6).map((item, idx) => {
               const hex = resolveCategoryColor(item.color, idx);
               return (
-                <div key={item.name} className="flex items-center gap-3">
+                <button
+                  key={item.name}
+                  type="button"
+                  onClick={() =>
+                    open(AggregationTransactionsPane, {
+                      title: item.name,
+                      category: item.name,
+                      type: "expense",
+                      period,
+                      color: hex,
+                      icon: item.icon,
+                      totalAmount: item.spent,
+                    })
+                  }
+                  className="group w-full text-left flex items-center gap-3 p-2 rounded-xl hover:bg-surface transition-colors cursor-pointer"
+                  title={`View ${item.name} transactions`}
+                >
                   <div
-                    className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+                    className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105"
                     style={{
                       backgroundColor: `${hex}1f`,
                       color: hex,
@@ -256,11 +275,17 @@ export default function BudgetsSidebar({
                   </div>
                   <div className="flex-1 min-w-0 flex flex-col gap-1">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="text-ink-body font-medium truncate">
+                      <span className="text-ink-body group-hover:text-ink-primary font-medium truncate">
                         {item.name}
                       </span>
-                      <span className="text-ink-secondary font-medium tabular-nums shrink-0">
-                        {cFormat(item.spent, { currency })} ({item.sharePercent}%)
+                      <span className="text-ink-secondary font-medium tabular-nums shrink-0 inline-flex items-center gap-1">
+                        <span>
+                          {cFormat(item.spent, { currency })} ({item.sharePercent}%)
+                        </span>
+                        <BiChevronRight
+                          size={14}
+                          className="text-ink-subtle opacity-0 group-hover:opacity-100 transition-opacity"
+                        />
                       </span>
                     </div>
                     <div className="w-full h-1.5 rounded-full bg-tint overflow-hidden">
@@ -273,7 +298,7 @@ export default function BudgetsSidebar({
                       />
                     </div>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>

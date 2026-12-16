@@ -211,7 +211,7 @@ export default function CashewCategoryBreakdown({
           return (
             <div
               key={cat.name}
-              onClick={() => onSelectCategory && onSelectCategory(cat.name)}
+              onClick={() => onSelectCategory && onSelectCategory(cat.name, cat, hex)}
               onMouseEnter={() => setHoveredName(cat.name)}
               onMouseLeave={() => setHoveredName(null)}
               className={sharedClassName}
