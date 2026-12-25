@@ -603,13 +603,38 @@ export class PlanningService {
 
       const pEntry = personMap.get(person);
       pEntry.transactionCount += 1;
+      const walletName =
+        typeof tx.wallet === "string"
+          ? tx.wallet
+          : tx.wallet?.name ||
+            (typeof meta.wallet === "string" ? meta.wallet : meta.wallet?.name) ||
+            "";
       pEntry.transactions.push({
         id: tx.id,
         date: tx.createdAt,
+        createdAt: tx.createdAt,
         amount: tx.amount,
         type: splitType,
+        role: splitType,
+        txType: tx.type || "expense",
+        wallet: walletName,
+        category:
+          typeof tx.category === "string"
+            ? tx.category
+            : tx.category?.name || meta.category?.name || meta.category || "Uncategorized",
+        subcategory:
+          typeof tx.subcategory === "string"
+            ? tx.subcategory
+            : tx.subcategory?.name || meta.subcategory?.name || meta.subcategory || null,
+        payee: meta.payee || tx.payee || "",
         note: meta.note || meta.payee || tx.note,
+        tags: Array.isArray(meta.tags) ? meta.tags : [],
+        is_split: true,
+        split_person: person,
+        split_type: splitType,
         settled: isSettled,
+        exclude_from_totals: Boolean(meta.exclude_from_totals),
+        full_transaction: meta,
       });
 
       if (splitType === "lent") {

@@ -29,7 +29,7 @@ export default function DebtsBarChart({
         name: c.name,
         balance,
         columnSettings: {
-          fill: isPositive ? AM_COLORS.green : AM_COLORS.accent,
+          fill: isPositive ? AM_COLORS.green : AM_COLORS.red,
         },
       };
     });
@@ -59,12 +59,16 @@ export default function DebtsBarChart({
     // Category Y Axis (Horizontal Bar Chart)
     const yRenderer = am5xy.AxisRendererY.new(root, {
       inversed: true,
-      minGridDistance: 24,
+      minGridDistance: 10,
+      cellStartLocation: 0.15,
+      cellEndLocation: 0.85,
     });
     yRenderer.grid.template.set("visible", false);
     yRenderer.labels.template.setAll({
       fill: AM_COLORS.inkSecondary,
       fontSize: 11,
+      maxWidth: 110,
+      oversizedBehavior: "truncate",
       fontFamily: "var(--font-inter, system-ui, sans-serif)",
     });
 

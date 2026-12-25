@@ -19,6 +19,7 @@ import { KpiCard } from "@/app/components/ui/WorkspacePrimitives";
 import { STAGGER_CONTAINER } from "@/app/utils/motion";
 import { toast } from "sonner";
 import { cFormat } from "@/app/utils/currencyFormat";
+import { formatDateLabel } from "@/app/utils/dateBounds";
 import {
   usePlanningMutations,
   useWalletsQuery,
@@ -26,6 +27,7 @@ import {
 import { useRhsSidebarStore } from "@/app/store/RhsSidebarStore";
 import AddTransactionSidebar from "@/app/(dashboard)/components/AddTransactionSidebar";
 import DebtsBarChart from "@/app/components/charts/DebtsBarChart";
+import ContactDetailPane from "./ContactDetailPane";
 import Dropdown from "@/app/components/Dropdown";
 import Modal from "@/app/components/Modal";
 import DatePicker from "@/app/components/DatePicker";
@@ -74,7 +76,7 @@ export default function DebtsSection({ planning, currency }) {
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all"); // "all" | "owes_you" | "you_owe" | "settled"
-  const [selectedContact, setSelectedContact] = useState(null);
+  const [activeTab, setActiveTab] = useState("contacts"); // "contacts" | "activity"
   const [upiId, setUpiId] = useState(() => {
     if (typeof window === "undefined") return "";
     return window.localStorage.getItem("fintrack_upi_id") || "";
@@ -108,13 +110,74 @@ export default function DebtsSection({ planning, currency }) {
     return list;
   }, [debts.contacts, search, statusFilter]);
 
-  const historyList = useMemo(() => {
-    let list = debts.history || [];
-    if (selectedContact) {
-      list = list.filter((h) => h.person?.toLowerCase() === selectedContact.toLowerCase());
+  const buildContactHistory = (contactName) => {
+    const rawList = (debts.history || []).filter(
+      (h) => h.person?.toLowerCase() === String(contactName || "").toLowerCase()
+    );
+    const chrono = [...rawList].sort(
+      (a, b) =>
+        new Date(a.date || a.createdAt || 0).getTime() -
+        new Date(b.date || b.createdAt || 0).getTime()
+    );
+    let running = 0;
+    const balById = new Map();
+    for (const h of chrono) {
+      const role = h.role || h.type;
+      const amt = Number(h.amount) || 0;
+      const settled = Boolean(h.settled);
+      if (role === "lent" && !settled) running += amt;
+      else if (role === "borrowed" && !settled) running -= amt;
+      else if (role === "settlement") running -= amt;
+      running = Math.round(running * 100) / 100;
+      balById.set(h.id, running);
     }
-    return list;
-  }, [debts.history, selectedContact]);
+    return rawList.map((h) => ({ ...h, runningBalance: balById.get(h.id) ?? 0 }));
+  };
+
+  const openTransactionInSidebar = (h) => {
+    const role = h.role || h.type;
+    const dateRaw = h.date || h.createdAt;
+    open(AddTransactionSidebar, {
+      transaction: {
+        id: h.id,
+        type: h.txType || "expense",
+        amount: h.amount,
+        original_date: dateRaw ? new Date(dateRaw) : new Date(),
+        wallet: h.wallet || "",
+        category: h.category || "Uncategorized",
+        subcategory: h.subcategory || null,
+        payee: h.payee || "",
+        note: h.note || "",
+        tags: Array.isArray(h.tags) ? h.tags : [],
+        is_split: true,
+        split_person: h.split_person || h.person || "",
+        split_type: role || "lent",
+        settled: Boolean(h.settled),
+        exclude_from_totals: Boolean(h.exclude_from_totals),
+        full_transaction: h.full_transaction || {},
+      },
+    });
+  };
+
+  const openContactDrawer = (contact) => {
+    const contactHistory = buildContactHistory(contact.name);
+    open(ContactDetailPane, {
+      title: contact.name,
+      contact,
+      history: contactHistory,
+      currency,
+      onCopySummary: handleCopySettlementSummary,
+      onRepay: openRepayForContact,
+      onAddDebt: (c) =>
+        open(AddTransactionSidebar, {
+          initialValues: {
+            is_split: true,
+            split_person: c?.name || "",
+          },
+        }),
+      onSelectTransaction: openTransactionInSidebar,
+    });
+  };
 
   const openRepayForContact = (contact) => {
     const absBal = Math.abs(Number(contact.balance) || 0);
@@ -190,150 +253,162 @@ export default function DebtsSection({ planning, currency }) {
     open(AddTransactionSidebar, {
       initialValues: {
         is_split: true,
-        split_person: selectedContact || "",
+        split_person: "",
       },
     });
   };
 
+  const lentTotal = Number(debts.totalLent) || 0;
+  const borrowedTotal = Number(debts.totalBorrowed) || 0;
+  const totalVolume = lentTotal + borrowedTotal;
+  const lentSharePct = totalVolume > 0 ? Math.round((lentTotal / totalVolume) * 100) : 50;
+
   return (
-    <div className="flex flex-col gap-5">
-      {/* KPI Summary Cards */}
-      <motion.div
-        variants={STAGGER_CONTAINER}
-        initial="hidden"
-        animate="visible"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"
-      >
-        <KpiCard
-          label="Net balance"
-          value={`${debts.netBalance >= 0 ? "+" : ""}${cFormat(debts.netBalance, { currency, decimals: 0 })}`}
-          meta={
-            debts.netBalance > 0
-              ? "Others owe you in net"
-              : debts.netBalance < 0
-              ? "You owe others in net"
-              : "All peer loans settled"
-          }
-          icon={BiWallet}
-          tone={debts.netBalance > 0 ? "green" : debts.netBalance < 0 ? "red" : "neutral"}
-          valueClassName={
-            debts.netBalance > 0
-              ? "text-green-100"
-              : debts.netBalance < 0
-              ? "text-red-100"
-              : ""
-          }
-        />
-        <KpiCard
-          label="Total lent"
-          value={`+${cFormat(debts.totalLent, { currency, decimals: 0 })}`}
-          meta="Receivable from contacts"
-          icon={BiCoinStack}
-          tone="green"
-          valueClassName="text-green-100"
-        />
-        <KpiCard
-          label="Total borrowed"
-          value={`-${cFormat(debts.totalBorrowed, { currency, decimals: 0 })}`}
-          meta="Payable to contacts"
-          icon={BiTrendingDown}
-          tone="red"
-          valueClassName="text-red-100"
-        />
-        <KpiCard
-          label="Open debt items"
-          value={String(debts.openDebtsCount)}
-          meta={`${debts.contacts.length} contacts tracked`}
-          icon={BiUserCheck}
-          tone="neutral"
-        />
-      </motion.div>
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      {/* Left Rail: Single Unified Summary Card + Balance Chart */}
+      <div className="lg:col-span-4 lg:sticky lg:top-5 flex flex-col gap-4">
+        <div className="ui-card p-5 flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <span className="text-xs text-ink-subtle">Net balance</span>
+            <span
+              className={`text-3xl font-medium tabular-nums tracking-tight ${
+                debts.netBalance > 0
+                  ? "text-green-100"
+                  : debts.netBalance < 0
+                  ? "text-red-100"
+                  : "text-ink-primary"
+              }`}
+            >
+              {debts.netBalance >= 0 ? "+" : "-"}
+              {cFormat(Math.abs(debts.netBalance), { currency, decimals: 0 })}
+            </span>
+            <span className="text-xs text-ink-faint">
+              {debts.netBalance > 0
+                ? "Others owe you in net"
+                : debts.netBalance < 0
+                ? "You owe others in net"
+                : "All peer loans settled"}
+            </span>
+          </div>
 
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={handleAddNewDebt}
-          className="ui-btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer"
-        >
-          <BiPlus size={15} />
-          <span>Add Loan / Split</span>
-        </button>
-      </div>
-
-      {/* Main Grid: Contacts List & History Timeline */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left Column: Contacts Ledger */}
-        <div className="lg:col-span-7 ui-card p-5 flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="text-base font-medium text-ink-primary">
-                Contacts &amp; Counterparties
-              </h3>
-              <p className="text-xs text-ink-subtle mt-0.5">
-                Outstanding balances with friends, family, and peers
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              <input
-                type="text"
-                value={upiId}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setUpiId(val);
-                  if (typeof window !== "undefined") {
-                    window.localStorage.setItem("fintrack_upi_id", val);
-                  }
-                }}
-                placeholder="Your UPI ID (for reminders)"
-                className="bg-surface border border-line-subtle rounded-full px-3.5 py-1.5 text-xs text-ink-primary placeholder:text-ink-placeholder focus:outline-none w-44"
+          {/* Two-sided split bar */}
+          <div className="flex flex-col gap-2 pt-3 border-t border-line-faint">
+            <div className="w-full h-1.5 rounded-full bg-red-10/60 overflow-hidden flex">
+              <div
+                className="h-full bg-green-100/80 transition-all"
+                style={{ width: `${lentSharePct}%` }}
               />
-              <div className="flex items-center gap-2 bg-surface border border-line-subtle rounded-full px-3.5 py-1.5 text-xs focus-within:border-line-strong transition-colors">
-                <BiSearch className="text-ink-subtle shrink-0" size={15} />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Filter contact..."
-                  className="bg-transparent text-ink-primary placeholder:text-ink-placeholder focus:outline-none w-28 sm:w-36 text-xs"
-                />
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs tabular-nums">
+              <div className="flex flex-col">
+                <span className="text-[11px] text-ink-faint">Total lent</span>
+                <span className="text-sm font-medium text-green-100">
+                  +{cFormat(lentTotal, { currency, decimals: 0 })}
+                </span>
               </div>
-
-              <div className="w-32 sm:w-36">
-                <Dropdown
-                  ariaLabel="Filter contacts by debt status"
-                  options={STATUS_OPTIONS}
-                  value={{
-                    key: statusFilter,
-                    name:
-                      STATUS_OPTIONS.find((o) => o.key === statusFilter)?.name ||
-                      "All Status",
-                  }}
-                  onChange={(opt) => setStatusFilter(opt.key)}
-                  triggerClass="w-full flex items-center justify-between gap-2 bg-surface border border-line-subtle hover:bg-surface-hover text-xs text-ink-body px-3.5 py-1.5 rounded-full focus:outline-none cursor-pointer transition-colors"
-                />
+              <div className="flex flex-col text-right">
+                <span className="text-[11px] text-ink-faint">Total borrowed</span>
+                <span className="text-sm font-medium text-red-100">
+                  -{cFormat(borrowedTotal, { currency, decimals: 0 })}
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Counterparty Net Balances Visual Chart */}
-          {debts.contacts?.some((c) => Math.abs(c.balance) > 0) && (
-            <div className="p-3 bg-surface rounded-xl border border-line-subtle">
-              <span className="text-xs text-ink-subtle block mb-2">
-                Net Balance by Contact (Green = Owes You, Red = You Owe)
-              </span>
-              <DebtsBarChart contacts={debts.contacts} currency={currency} height={140} />
-            </div>
-          )}
+          <div className="flex items-center justify-between pt-3 border-t border-line-faint text-xs text-ink-subtle tabular-nums">
+            <span>{debts.openDebtsCount} open balances</span>
+            <span>{debts.contacts.length} contacts</span>
+          </div>
+        </div>
 
-          {filteredContacts.length === 0 ? (
-            <div className="py-12 text-center text-sm text-ink-subtle">
+        {debts.contacts?.some((c) => Math.abs(c.balance) > 0) && (
+          <div className="ui-card p-5 flex flex-col gap-3">
+            <span className="text-xs font-medium text-ink-secondary">
+              Net balance by contact
+            </span>
+            <DebtsBarChart contacts={debts.contacts} currency={currency} height={220} />
+          </div>
+        )}
+      </div>
+
+      {/* Right Workspace: Unified Contacts / Activity Card (top-aligned with left rail) */}
+      <div className="lg:col-span-8 ui-card flex flex-col min-w-0 overflow-hidden">
+        {/* Card Header Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-line-faint">
+          <div className="inline-flex items-center bg-surface border border-line-subtle p-0.5 rounded-xl gap-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setActiveTab("contacts")}
+              className={`px-3 py-1.5 rounded-lg cursor-pointer transition-colors ${
+                activeTab === "contacts"
+                  ? "bg-surface-elevated text-ink-primary font-medium"
+                  : "text-ink-subtle hover:text-ink-primary"
+              }`}
+            >
+              Contacts ({debts.contacts.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("activity")}
+              className={`px-3 py-1.5 rounded-lg cursor-pointer transition-colors ${
+                activeTab === "activity"
+                  ? "bg-surface-elevated text-ink-primary font-medium"
+                  : "text-ink-subtle hover:text-ink-primary"
+              }`}
+            >
+              Activity ({debts.history.length})
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {activeTab === "contacts" && (
+              <>
+                <div className="flex items-center gap-2 bg-surface border border-line-subtle rounded-lg px-3 py-1.5 text-xs focus-within:border-line-strong transition-colors">
+                  <BiSearch className="text-ink-subtle shrink-0" size={14} />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Filter..."
+                    className="bg-transparent text-ink-primary placeholder:text-ink-placeholder focus:outline-none w-24 sm:w-28 text-xs"
+                  />
+                </div>
+                <div className="w-28 sm:w-32">
+                  <Dropdown
+                    ariaLabel="Filter contacts by debt status"
+                    options={STATUS_OPTIONS}
+                    value={{
+                      key: statusFilter,
+                      name:
+                        STATUS_OPTIONS.find((o) => o.key === statusFilter)?.name ||
+                        "All Status",
+                    }}
+                    onChange={(opt) => setStatusFilter(opt.key)}
+                    triggerClass="w-full flex items-center justify-between gap-2 bg-surface border border-line-subtle hover:bg-surface-hover text-xs text-ink-body px-3 py-1.5 rounded-lg focus:outline-none cursor-pointer transition-colors"
+                  />
+                </div>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={handleAddNewDebt}
+              className="ui-btn-primary px-3.5 py-1.5 text-xs inline-flex items-center gap-1 cursor-pointer"
+            >
+              <BiPlus size={15} />
+              <span>Add</span>
+            </button>
+          </div>
+        </div>
+
+        {activeTab === "contacts" ? (
+          filteredContacts.length === 0 ? (
+            <div className="py-14 text-center text-sm text-ink-subtle">
               No contacts or active debts recorded yet.
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-2.5">
+            <div className="flex flex-col divide-y divide-line-faint">
               {filteredContacts.map((contact) => {
-                const isSelected = selectedContact === contact.name;
                 const isOwed = contact.balance > 0;
                 const isOwes = contact.balance < 0;
                 const isSettled = contact.balance === 0;
@@ -341,37 +416,49 @@ export default function DebtsSection({ planning, currency }) {
                 return (
                   <div
                     key={contact.name}
-                    className={`rounded-2xl border p-4 flex items-center justify-between gap-4 transition-all ${
-                      isSelected
-                        ? "bg-surface-elevated border-line-strong shadow-xs"
-                        : "bg-surface border-line-subtle hover:border-line"
-                    }`}
+                    className="group px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-surface-hover/45 transition-colors"
                   >
-                    <div
-                      className="flex items-center gap-3 min-w-0 cursor-pointer grow"
-                      onClick={() =>
-                        setSelectedContact((prev) =>
-                          prev === contact.name ? null : contact.name
-                        )
-                      }
+                    <button
+                      type="button"
+                      className="flex items-center gap-3 min-w-0 cursor-pointer grow text-left"
+                      onClick={() => openContactDrawer(contact)}
                     >
-                      <div className="w-10 h-10 rounded-full bg-tint text-ink-secondary flex items-center justify-center shrink-0">
-                        <BiUser size={18} />
+                      <div className="w-9 h-9 rounded-full bg-tint text-ink-secondary flex items-center justify-center shrink-0">
+                        <BiUser size={16} />
                       </div>
                       <div className="min-w-0">
                         <div className="text-sm font-medium text-ink-primary truncate">
                           {contact.name}
                         </div>
-                        <div className="text-xs text-ink-subtle flex items-center gap-2 mt-0.5">
-                          <span>Lent: {cFormat(contact.lent, { currency })}</span>
-                          <span>•</span>
-                          <span>Borrowed: {cFormat(contact.borrowed, { currency })}</span>
+                        <div className="text-[11px] text-ink-subtle flex items-center gap-2 mt-0.5 tabular-nums">
+                          <span>Lent {cFormat(contact.lent, { currency, decimals: 0 })}</span>
+                          <span className="text-ink-faint">•</span>
+                          <span>Borrowed {cFormat(contact.borrowed, { currency, decimals: 0 })}</span>
                         </div>
                       </div>
-                    </div>
+                    </button>
 
                     <div className="flex items-center gap-3 shrink-0">
-                      <div className="text-right tabular-nums">
+                      {/* Quiet hover actions so names & balances stay calm */}
+                      <div className="hidden sm:flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          type="button"
+                          onClick={() => handleCopySettlementSummary(contact)}
+                          title="Copy settlement summary"
+                          className="p-1.5 hover:bg-surface-elevated text-ink-muted hover:text-ink-primary rounded-lg cursor-pointer transition-colors"
+                        >
+                          <BiCopy size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openRepayForContact(contact)}
+                          className="px-2.5 py-1 bg-surface-elevated hover:bg-tint-hover border border-line-subtle text-ink-primary text-[11px] rounded-lg font-medium cursor-pointer transition-colors"
+                        >
+                          Settle
+                        </button>
+                      </div>
+
+                      <div className="text-right tabular-nums min-w-[82px]">
                         <div
                           className={`text-sm font-medium ${
                             isOwed
@@ -381,124 +468,95 @@ export default function DebtsSection({ planning, currency }) {
                               : "text-ink-subtle"
                           }`}
                         >
-                          {isOwed ? `+${cFormat(contact.balance, { currency })}` : ""}
-                          {isOwes ? `-${cFormat(Math.abs(contact.balance), { currency })}` : ""}
+                          {isOwed ? `+${cFormat(contact.balance, { currency, decimals: 0 })}` : ""}
+                          {isOwes ? `-${cFormat(Math.abs(contact.balance), { currency, decimals: 0 })}` : ""}
                           {isSettled ? "Settled" : ""}
                         </div>
-                        <span className="text-[11px] text-ink-subtle block">
+                        <span className="text-[11px] text-ink-faint block">
                           {isOwed ? "Owes you" : isOwes ? "You owe" : "No balance"}
                         </span>
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleCopySettlementSummary(contact)}
-                        title="Copy settlement summary"
-                        className="p-1.5 bg-surface-elevated hover:bg-surface-hover border border-line-subtle text-ink-muted hover:text-ink-primary rounded-full cursor-pointer transition-colors"
-                      >
-                        <BiCopy size={14} />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => openRepayForContact(contact)}
-                        className="px-3 py-1.5 bg-tint hover:bg-tint-hover text-ink-primary text-xs rounded-full font-medium cursor-pointer transition-colors"
-                      >
-                        Repay / Settle
-                      </button>
                     </div>
                   </div>
                 );
               })}
-            </div>
-          )}
-        </div>
 
-        {/* Right Column: History Timeline */}
-        <div className="lg:col-span-5 bg-surface-elevated/50 rounded-2xl border border-line-subtle p-5 flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-base font-medium text-ink-primary flex items-center gap-2">
-                <BiHistory size={16} className="text-ink-subtle" />
-                <span>Debt &amp; Loan Timeline</span>
-              </h3>
-              <p className="text-xs text-ink-subtle mt-0.5">
-                {selectedContact
-                  ? `Transactions with ${selectedContact}`
-                  : "All debt allocations and settlements"}
-              </p>
+              {/* Quiet UPI reminder setting tucked cleanly into footer */}
+              <div className="px-5 py-3 bg-surface/40 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-faint">
+                <span>Click any contact to inspect graph &amp; full timeline</span>
+                <input
+                  type="text"
+                  value={upiId}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setUpiId(val);
+                    if (typeof window !== "undefined") {
+                      window.localStorage.setItem("fintrack_upi_id", val);
+                    }
+                  }}
+                  placeholder="Your UPI ID (for reminders)"
+                  className="bg-surface border border-line-faint rounded-lg px-2.5 py-1 text-[11px] text-ink-secondary placeholder:text-ink-faint focus:outline-none focus:border-line-subtle w-48"
+                />
+              </div>
             </div>
-
-            {selectedContact && (
-              <button
-                type="button"
-                onClick={() => setSelectedContact(null)}
-                className="text-xs text-ink-subtle hover:text-ink-primary underline cursor-pointer"
-              >
-                Clear filter
-              </button>
-            )}
+          )
+        ) : debts.history.length === 0 ? (
+          <div className="py-14 text-center text-sm text-ink-subtle">
+            No debt activity recorded yet.
           </div>
+        ) : (
+          <div className="flex flex-col divide-y divide-line-faint">
+            {debts.history.map((h) => {
+              const role = h.role || h.type;
+              const isLent = role === "lent";
+              const isSettlement = role === "settlement";
+              const isCredit = h.txType === "income";
+              const dateRaw = h.date || h.createdAt;
+              const dateLabel = dateRaw ? formatDateLabel(dateRaw) : "No date";
+              const walletLabel = h.wallet || "Wallet";
+              const personName = h.person || "Contact";
+              const eventTitle = isSettlement
+                ? `${personName} repaid you`
+                : isLent
+                ? `You lent ${personName}`
+                : `${personName} lent you`;
 
-          {historyList.length === 0 ? (
-            <div className="py-12 text-center text-sm text-ink-subtle">
-              No history found for this view.
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2.5 max-h-[500px] overflow-y-auto pr-1">
-              {historyList.slice(0, 30).map((h) => {
-                const isLent = h.role === "lent";
-                const isSettlement = h.role === "settlement";
-                return (
-                  <div
-                    key={h.id}
-                    className="p-3 bg-surface rounded-xl border border-line-subtle flex items-start justify-between gap-3 text-xs"
-                  >
-                    <div className="flex flex-col gap-0.5 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-ink-primary truncate">
-                          {h.person || "Contact"}
-                        </span>
-                        <span
-                          className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                            isSettlement
-                              ? "bg-accent-soft text-accent"
-                              : isLent
-                              ? "bg-green-10 text-green-100"
-                              : "bg-red-10 text-red-100"
-                          }`}
-                        >
-                          {isSettlement ? "Settled" : isLent ? "Lent" : "Borrowed"}
-                        </span>
-                      </div>
-                      <span className="text-ink-subtle truncate">
-                        {h.note || (isSettlement ? "Settlement payment" : "Split loan")}
-                      </span>
-                      <span className="text-[11px] text-ink-faint">
-                        {new Date(h.createdAt).toLocaleDateString()} • {h.wallet || "Cash"}
-                      </span>
-                    </div>
-
-                    <div className="text-right shrink-0 tabular-nums">
-                      <span
-                        className={`font-medium ${
-                          isSettlement
-                            ? "text-ink-secondary"
-                            : isLent
-                            ? "text-green-100"
-                            : "text-red-100"
-                        }`}
-                      >
-                        {isLent ? "+" : isSettlement ? "✓ " : "-"}
-                        {cFormat(h.amount, { currency })}
-                      </span>
-                    </div>
+              return (
+                <button
+                  type="button"
+                  key={h.id}
+                  onClick={() => openTransactionInSidebar(h)}
+                  className="w-full text-left px-5 py-3.5 hover:bg-surface-hover/45 transition-colors flex items-start justify-between gap-3 text-xs cursor-pointer"
+                >
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <span className="text-sm font-medium text-ink-primary truncate">
+                      {eventTitle}
+                    </span>
+                    <span className="text-xs text-ink-subtle truncate">
+                      {h.note || (isSettlement ? "Settlement payment" : "Split entry")}
+                    </span>
+                    <span className="text-[11px] text-ink-faint">
+                      {dateLabel} • {walletLabel} • {isCredit ? "Credited" : "Debited"}
+                    </span>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+
+                  <span
+                    className={`text-sm font-medium tabular-nums shrink-0 ${
+                      isSettlement
+                        ? "text-info-100"
+                        : isLent
+                        ? "text-green-100"
+                        : "text-red-100"
+                    }`}
+                  >
+                    {isLent ? "+" : "-"}
+                    {cFormat(h.amount, { currency })}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Record Repayment Modal */}
