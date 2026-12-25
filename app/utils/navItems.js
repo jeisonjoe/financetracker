@@ -4,28 +4,65 @@ import {
   IoCloudUploadOutline,
 } from "react-icons/io5";
 
-export const nav = [
+export const navGroups = [
   {
-    name: "Home",
-    url: "/dashboard",
-    matches: ["/dashboard", "/dashboard/insights"],
+    label: "Overview",
+    items: [
+      {
+        name: "Home",
+        url: "/dashboard",
+        matches: ["/dashboard"],
+      },
+      {
+        name: "Insights",
+        url: "/dashboard/insights",
+        matches: ["/dashboard/insights"],
+      },
+    ],
   },
   {
-    name: "Activity",
-    url: "/dashboard/transactions",
-    matches: ["/dashboard/transactions", "/dashboard/debts"],
+    label: "Money",
+    items: [
+      {
+        name: "Activity",
+        url: "/dashboard/transactions",
+        matches: ["/dashboard/transactions"],
+      },
+      {
+        name: "Accounts",
+        url: "/dashboard/wallets",
+        matches: ["/dashboard/wallets"],
+      },
+      {
+        name: "Debts & Splits",
+        url: "/dashboard/debts",
+        matches: ["/dashboard/debts"],
+      },
+    ],
   },
   {
-    name: "Plan",
-    url: "/dashboard/planning",
-    matches: ["/dashboard/planning", "/dashboard/budgets", "/dashboard/categories"],
-  },
-  {
-    name: "Wealth",
-    url: "/dashboard/wallets",
-    matches: ["/dashboard/wallets"],
+    label: "Plan",
+    items: [
+      {
+        name: "Plan & Autopilot",
+        url: "/dashboard/planning",
+        matches: ["/dashboard/planning"],
+      },
+      {
+        name: "Budgets",
+        url: "/dashboard/budgets",
+        matches: ["/dashboard/budgets"],
+      },
+      {
+        name: "Categories",
+        url: "/dashboard/categories",
+        matches: ["/dashboard/categories"],
+      },
+    ],
   },
 ];
+
+export const nav = navGroups.flatMap((group) => group.items);
 
 export const ROUTE_TITLES = {
   "/dashboard": "Home",

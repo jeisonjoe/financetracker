@@ -479,30 +479,24 @@ export default function ImportPage() {
   };
 
   return (
-    <div className="p-4 sm:p-8 bg-app-bg min-h-screen text-ink-primary">
-      <div className="max-w-6xl mx-auto bg-surface p-6 sm:p-8 rounded-3xl border border-line-subtle flex flex-col gap-6">
+    <div className="flex flex-col gap-5 pb-8 text-ink-primary">
+      <div className="ui-card p-5 sm:p-6 flex flex-col gap-6">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-light text-ink-primary">
+            <h1 className="text-xl font-medium text-ink-primary">
               Import Financial Data
             </h1>
-            <p className="text-sm text-ink-subtle mt-1">
+            <p className="text-xs sm:text-sm text-ink-subtle mt-1">
               Parse bank statements (PDF, CSV, Excel) with AI or load Google Pay activity exports.
             </p>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <Link
               href="/dashboard/preferences"
-              className="px-4 py-2 bg-surface-elevated hover:bg-surface-hover border border-line-subtle rounded-full text-xs sm:text-sm text-ink-secondary transition-colors"
+              className="px-3.5 py-2 bg-surface-elevated hover:bg-surface-hover border border-line-subtle rounded-xl text-xs text-ink-secondary hover:text-ink-primary transition-colors"
             >
               AI Keys
-            </Link>
-            <Link
-              href="/dashboard"
-              className="px-4 py-2 bg-surface-elevated hover:bg-surface-hover border border-line-subtle rounded-full text-xs sm:text-sm text-ink-secondary transition-colors"
-            >
-              Back to Dashboard
             </Link>
           </div>
         </div>
