@@ -17,7 +17,7 @@ import {
 import { PageHeader, KpiCard } from "@/app/components/ui/WorkspacePrimitives";
 import { STAGGER_CONTAINER } from "@/app/utils/motion";
 import { toast } from "sonner";
-import { formatAmountParts, cFormat } from "@/app/utils/currencyFormat";
+import { cFormat } from "@/app/utils/currencyFormat";
 import { useAuth } from "@/app/contexts/AuthContext";
 import {
   useAnalytics,
@@ -32,6 +32,7 @@ import WalletDistributionChart from "@/app/components/charts/WalletDistributionC
 import NetWorthHistoryChart from "@/app/components/charts/NetWorthHistoryChart";
 import ActionModal from "@/app/components/ActionModal";
 import { WalletFormModal, ReconcileWalletModal } from "./components/WalletModals";
+import AccountMasterDetail from "./components/AccountMasterDetail";
 
 const WALLET_TYPE_OPTIONS = [
   { key: "debit", name: "Debit" },
@@ -391,150 +392,60 @@ export default function Page() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {combinedWallets.map((wallet, idx) => {
-            const parts = formatAmountParts(wallet.balance, currency);
-            const hasTransfers =
-              wallet.transferredIn > 0 || wallet.transferredOut > 0;
-            const isCredit = wallet.type === "credit";
-            const util = wallet.creditUtilization || 0;
-
-            return (
-              <div
-                key={wallet.id}
-                style={{ animationDelay: `${Math.min(idx * 45, 240)}ms` }}
-                className="animate-fade-up wallet-card-surface rounded-2xl border border-line hover:border-line-strong p-6 flex flex-col justify-between gap-5 transition-all duration-200 hover:-translate-y-0.5"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-full bg-tint text-ink-secondary flex items-center justify-center shrink-0">
-                      <BiWallet size={18} />
-                    </div>
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-base font-normal text-ink-primary truncate">
-                        {wallet.name}
-                      </span>
-                      <span className="text-xs text-ink-subtle capitalize">
-                        {wallet.type} • {wallet.transactionCount} transactions
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => openReconcileModal(wallet)}
-                      className="p-2 text-ink-subtle hover:text-ink-primary hover:bg-tint rounded-full transition-colors cursor-pointer"
-                      title="Reconcile balance with bank/statement"
-                    >
-                      <BiRevision size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openEditModal(wallet)}
-                      className="p-2 text-ink-subtle hover:text-ink-primary hover:bg-tint rounded-full transition-colors cursor-pointer"
-                      title="Edit wallet details"
-                    >
-                      <BiEdit size={16} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget(wallet)}
-                      className="p-2 text-ink-subtle hover:text-red-100 hover:bg-tint rounded-full transition-colors cursor-pointer"
-                      title="Delete wallet"
-                    >
-                      <BiTrash size={16} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Credit Card Utilization & Info */}
-                {isCredit && (wallet.credit_limit > 0 || wallet.statement_day || wallet.due_day) && (
-                  <div className="flex flex-col gap-2 p-3 bg-surface rounded-xl border border-line-subtle text-xs">
-                    {wallet.credit_limit > 0 && (
-                      <div className="flex flex-col gap-1.5">
-                        <div className="flex items-center justify-between text-ink-subtle">
-                          <span>Limit: {cFormat(wallet.credit_limit, { currency })}</span>
-                          <span className={util > 70 ? "text-red-100 font-medium" : "text-ink-secondary"}>
-                            {util}% used
-                          </span>
-                        </div>
-                        <div className="w-full h-1.5 rounded-full bg-tint overflow-hidden">
-                          <div
-                            className={`h-full rounded-full transition-all duration-300 ${
-                              util > 70 ? "bg-red-100" : util > 30 ? "bg-accent" : "bg-green-100"
-                            }`}
-                            style={{ width: `${Math.min(100, util)}%` }}
-                          />
-                        </div>
-                        <div className="text-[11px] text-ink-subtle">
-                          Available credit: {cFormat(wallet.availableCredit, { currency })}
-                        </div>
-                      </div>
-                    )}
-                    {(wallet.statement_day || wallet.due_day) && (
-                      <div className="flex items-center gap-3 text-[11px] text-ink-subtle pt-1 border-t border-line-subtle">
-                        {wallet.statement_day && (
-                          <span>Statement: Day {wallet.statement_day}</span>
-                        )}
-                        {wallet.due_day && (
-                          <span>Due: Day {wallet.due_day}</span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {(wallet.opening_balance !== 0 || hasTransfers) && (
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-ink-subtle tabular-nums">
-                    {wallet.opening_balance !== 0 && (
-                      <span>
-                        Opening: {cFormat(wallet.opening_balance, { currency })}
-                      </span>
-                    )}
-                    {hasTransfers && (
-                      <span>
-                        Transfers: +{cFormat(wallet.transferredIn, { currency })} / -
-                        {cFormat(wallet.transferredOut, { currency })}
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                <div className="flex items-end justify-between pt-3 border-t border-line-subtle">
-                  <div className="flex flex-col">
-                    <span className="text-xs text-ink-subtle">Current Balance</span>
-                    <div className="flex items-baseline text-ink-primary mt-0.5 tabular-nums">
-                      <span className="text-sm text-ink-muted mr-0.5">
-                        {parts.sign}
-                        {parts.symbol}
-                      </span>
-                      <span className="text-2xl font-light">{parts.whole}</span>
-                      <span className="text-xs text-ink-subtle ml-0.5">
-                        .{parts.decimal}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-4 text-right tabular-nums">
-                    <div>
-                      <div className="text-xs text-ink-subtle">Spent</div>
-                      <div className="text-sm font-medium text-red-100">
-                        -{cFormat(wallet.spent, { currency })}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-ink-subtle">Earned</div>
-                      <div className="text-sm font-medium text-green-100">
-                        +{cFormat(wallet.earned, { currency })}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <AccountMasterDetail
+          wallets={combinedWallets}
+          currency={currency}
+          totalBalance={analytics?.summary?.netWorth ?? totals.balance}
+          onReconcile={openReconcileModal}
+          onEdit={openEditModal}
+          onDelete={setDeleteTarget}
+          onTransfer={() => open(AddTransactionSidebar, { initialType: "transfer" })}
+          onSelectTransaction={(raw) => {
+            const txMeta = raw.transaction || {};
+            const createdDate = new Date(raw.created_at);
+            open(AddTransactionSidebar, {
+              transaction: {
+                id: raw.id,
+                type: raw.type,
+                amount: raw.amount,
+                original_date: createdDate,
+                category:
+                  raw.category ||
+                  (typeof txMeta.category === "string"
+                    ? txMeta.category
+                    : txMeta.category?.name) ||
+                  "Uncategorized",
+                subcategory:
+                  raw.subcategory ||
+                  (typeof txMeta.subcategory === "string"
+                    ? txMeta.subcategory
+                    : txMeta.subcategory?.name) ||
+                  null,
+                wallet:
+                  raw.wallet ||
+                  (typeof txMeta.wallet === "string"
+                    ? txMeta.wallet
+                    : txMeta.wallet?.name) ||
+                  "Cash",
+                to_wallet:
+                  raw.to_wallet ||
+                  (typeof txMeta.to_wallet === "string"
+                    ? txMeta.to_wallet
+                    : txMeta.to_wallet?.name) ||
+                  "",
+                note: raw.note || txMeta.note || "",
+                payee: raw.payee || txMeta.payee || "",
+                tags: Array.isArray(raw.tags) ? raw.tags : Array.isArray(txMeta.tags) ? txMeta.tags : [],
+                is_split: Boolean(raw.is_split || txMeta.is_split),
+                split_person: raw.split_person || txMeta.split_person || null,
+                split_type: raw.split_type || txMeta.split_type || null,
+                settled: Boolean(raw.settled || txMeta.settled),
+                exclude_from_totals: Boolean(raw.exclude_from_totals || txMeta.exclude_from_totals),
+                full_transaction: txMeta,
+              },
+            });
+          }}
+        />
       )}
 
       <WalletFormModal
