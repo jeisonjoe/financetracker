@@ -169,10 +169,12 @@ export default function DailySpendBenchmarkChart({
     };
   }, [dailyTrend, dailyAllowance, currency]);
 
+  const resolvedHeight = typeof height === "number" ? `${height}px` : height;
+
   if (!dailyTrend || dailyTrend.length === 0) {
     return (
       <div
-        style={{ height: `${height}px` }}
+        style={{ height: resolvedHeight }}
         className="w-full flex items-center justify-center text-xs text-ink-subtle"
       >
         <span>No daily spend trend available</span>
@@ -181,7 +183,7 @@ export default function DailySpendBenchmarkChart({
   }
 
   return (
-    <div className="w-full flex flex-col gap-2">
+    <div className="w-full h-full flex flex-col gap-2">
       {/* Legend & Stats Indicator */}
       <div className="flex items-center justify-between text-xs text-ink-subtle px-1">
         <div className="flex items-center gap-3">
@@ -207,7 +209,7 @@ export default function DailySpendBenchmarkChart({
         )}
       </div>
 
-      <div style={{ height: `${height}px` }} className="w-full relative">
+      <div style={{ height: resolvedHeight }} className="w-full flex-1 min-h-[140px] relative">
         <div ref={chartRef} className="w-full h-full" />
       </div>
     </div>

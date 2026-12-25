@@ -35,9 +35,19 @@ export default function CashflowBarChart({
 
     const data = dailyTrend.map((d) => ({
       label: d.label || d.date,
-      income: d.income || 0,
-      expense: d.expense || 0,
+      income: d.income > 0 ? d.income : null,
+      expense: d.expense > 0 ? d.expense : null,
     }));
+
+    const nonZeroVals = dailyTrend
+      .flatMap((d) => [d.income || 0, d.expense || 0])
+      .filter((v) => v > 0)
+      .sort((a, b) => a - b);
+    const maxVal = nonZeroVals.length ? nonZeroVals[nonZeroVals.length - 1] : 0;
+    const p75Val = nonZeroVals.length
+      ? nonZeroVals[Math.floor(nonZeroVals.length * 0.75)]
+      : 0;
+    const useLogScale = maxVal > 5000 && p75Val > 0 && maxVal / p75Val >= 6;
 
     // Category X Axis
     const xRenderer = am5xy.AxisRendererX.new(root, {
@@ -78,6 +88,8 @@ export default function CashflowBarChart({
       am5xy.ValueAxis.new(root, {
         renderer: yRenderer,
         numberFormat: "#a",
+        logarithmic: useLogScale,
+        ...(useLogScale ? { min: 10, extraMax: 0.1 } : { min: 0, extraMax: 0.08 }),
       })
     );
 
@@ -142,7 +154,7 @@ export default function CashflowBarChart({
 
     expenseSeries.get("tooltip").label.set(
       "text",
-      "[#a1a1aa]{categoryX} Expense:[/] [#e16449]{valueY.formatNumber('#,###')} " + currency + "[/]"
+      "[#a1a1aa]{categoryX} Expense:[/] [#d97777]{valueY.formatNumber('#,###')} " + currency + "[/]"
     );
 
     incomeSeries.data.setAll(data);
@@ -173,10 +185,12 @@ export default function CashflowBarChart({
     };
   }, [dailyTrend, currency]);
 
+  const resolvedHeight = typeof height === "number" ? `${height}px` : height;
+
   if (!dailyTrend || dailyTrend.length === 0) {
     return (
       <div
-        style={{ height: `${height}px` }}
+        style={{ height: resolvedHeight }}
         className="w-full flex items-center justify-center text-xs text-ink-subtle"
       >
         <span>No cashflow data available</span>
@@ -185,7 +199,7 @@ export default function CashflowBarChart({
   }
 
   return (
-    <div style={{ height: `${height}px` }} className="w-full relative">
+    <div style={{ height: resolvedHeight }} className="w-full relative">
       <div ref={chartRef} className="w-full h-full" />
     </div>
   );
