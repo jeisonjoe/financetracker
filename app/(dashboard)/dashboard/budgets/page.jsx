@@ -6,6 +6,7 @@ import { BiEdit, BiPlus, BiSearch, BiSliderAlt } from "react-icons/bi";
 import { toast } from "sonner";
 import AddCategoryPane from "@/app/(dashboard)/components/AddCategoryPane";
 import ProgressRing from "@/app/components/ProgressRing";
+import { PageHeader } from "@/app/components/ui/WorkspacePrimitives";
 import LoadingAnim from "@/app/components/LoadingAnim";
 import RenderIcon from "@/app/components/RenderIcon";
 import { resolveCategoryColor } from "@/app/components/charts/AmChartsTheme";
@@ -247,8 +248,29 @@ export default function BudgetsPage() {
 
   return (
     <div className="flex flex-col gap-5 pb-8">
+      <PageHeader
+        title="Monthly budgets"
+        subtitle="Set category spending limits and monitor burn rate"
+        actions={
+          <>
+            <Link
+              href="/dashboard/categories"
+              className="ui-btn-secondary px-3.5 py-2 text-xs inline-flex items-center"
+            >
+              Categories →
+            </Link>
+            <Link
+              href="/dashboard/planning"
+              className="ui-btn-secondary px-3.5 py-2 text-xs inline-flex items-center"
+            >
+              Cashflow Plan →
+            </Link>
+          </>
+        }
+      />
+
       {/* Cashew-style Hero Budget Summary Card */}
-      <section className="bg-surface-elevated/50 rounded-2xl border border-line-subtle p-5 sm:p-6 animate-fade-up flex flex-col gap-5">
+      <section className="ui-card p-5 sm:p-6 flex flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-5">
           <div className="flex items-center gap-4 min-w-0">
             <ProgressRing
@@ -257,8 +279,8 @@ export default function BudgetsPage() {
               strokeWidth={7}
               colorClass={
                 stats.totalBudget > 0 && totalSpent > stats.totalBudget
-                  ? "text-red-500"
-                  : "text-emerald-500"
+                  ? "text-red-100"
+                  : "text-green-100"
               }
               label={`${rawPct}%`}
             />
@@ -273,7 +295,7 @@ export default function BudgetsPage() {
                     : "Set your monthly category limits"}
                 </span>
                 {stats.totalBudget > 0 && dailySafeLeft > 0 && (
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 font-medium tabular-nums">
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-green-10 text-green-100 font-medium tabular-nums">
                     {cFormat(dailySafeLeft, { currency })}/day for {daysRemaining}d
                   </span>
                 )}
@@ -547,7 +569,7 @@ export default function BudgetsPage() {
                           <span
                             className={`text-xs px-2.5 py-0.5 rounded-full font-medium tabular-nums ${
                               isOver
-                                ? "bg-red-500/10 text-red-500"
+                                ? "bg-red-10 text-red-100"
                                 : "bg-tint-subtle text-ink-secondary"
                             }`}
                           >
@@ -579,8 +601,8 @@ export default function BudgetsPage() {
                           <span
                             className={
                               carryover > 0
-                                ? "text-emerald-500 font-medium"
-                                : "text-red-500 font-medium"
+                                ? "text-green-100 font-medium"
+                                : "text-red-100 font-medium"
                             }
                           >
                             {carryover > 0

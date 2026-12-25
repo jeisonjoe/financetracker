@@ -19,14 +19,14 @@ export default function DashboardPlanningStrip({
       {/* Free to Spend Card */}
       <Link
         href="/dashboard/planning"
-        className="bg-surface-elevated/40 hover:bg-surface-elevated/70 border border-line-subtle hover:border-line-strong rounded-2xl p-4 flex flex-col justify-between gap-2.5 transition-all duration-200 hover:-translate-y-0.5"
+        className="bg-surface-elevated hover:border-line border border-line-subtle rounded-2xl p-4 flex flex-col justify-between gap-2.5 transition-colors"
       >
         <div className="flex items-center justify-between text-xs text-ink-subtle">
-          <span>Free to Spend</span>
+          <span className="font-medium text-ink-secondary">Free to spend</span>
           <span>Cashflow Plan →</span>
         </div>
         <div
-          className={`text-xl font-light tabular-nums ${
+          className={`text-xl font-semibold tabular-nums ${
             (planning?.cashflow?.freeToSpend ?? 0) < 0
               ? "text-red-100"
               : "text-ink-primary"
@@ -49,13 +49,13 @@ export default function DashboardPlanningStrip({
       </Link>
 
       {/* Actionable Savings Goals Card */}
-      <div className="bg-surface-elevated/40 hover:bg-surface-elevated/70 border border-line-subtle hover:border-line-strong rounded-2xl p-4 flex flex-col justify-between gap-2.5 transition-all duration-200">
+      <div className="bg-surface-elevated border border-line-subtle rounded-2xl p-4 flex flex-col justify-between gap-2.5">
         <div className="flex items-center justify-between text-xs text-ink-subtle">
           <Link
             href="/dashboard/planning?tab=goals"
-            className="hover:text-ink-primary transition-colors"
+            className="font-medium text-ink-secondary hover:text-ink-primary transition-colors"
           >
-            Savings Goals →
+            Savings goals →
           </Link>
           {topActiveGoal ? (
             <button
@@ -75,7 +75,7 @@ export default function DashboardPlanningStrip({
           href="/dashboard/planning?tab=goals"
           className="flex flex-col gap-2"
         >
-          <div className="text-xl font-light text-ink-primary tabular-nums">
+          <div className="text-xl font-semibold text-ink-primary tabular-nums">
             <AnimatedNumber
               value={planning?.goalsSummary?.totalSaved ?? 0}
               currency={currency}
@@ -101,13 +101,13 @@ export default function DashboardPlanningStrip({
       </div>
 
       {/* Actionable Upcoming Bills Card */}
-      <div className="bg-surface-elevated/40 hover:bg-surface-elevated/70 border border-line-subtle hover:border-line-strong rounded-2xl p-4 flex flex-col justify-between gap-2.5 transition-all duration-200">
+      <div className="bg-surface-elevated border border-line-subtle rounded-2xl p-4 flex flex-col justify-between gap-2.5">
         <div className="flex items-center justify-between text-xs text-ink-subtle">
           <Link
             href="/dashboard/planning?tab=recurring"
-            className="hover:text-ink-primary transition-colors"
+            className="font-medium text-ink-secondary hover:text-ink-primary transition-colors"
           >
-            Upcoming Bills →
+            Upcoming bills →
           </Link>
           <span
             className={

@@ -60,7 +60,7 @@ export default function Page() {
   const [showApiKey, setShowApiKey] = useState(false);
   const [testingAi, setTestingAi] = useState(false);
   const [theme, setTheme] = useState("dark");
-  const [accent, setAccent] = useState("coral");
+  const [accent, setAccent] = useState("silver");
   const [backingUp, setBackingUp] = useState(false);
 
   useEffect(() => {

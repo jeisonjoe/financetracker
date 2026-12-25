@@ -1,7 +1,21 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BiCheckCircle, BiEdit, BiPlus, BiRevision, BiTransfer, BiTrash, BiWallet } from "react-icons/bi";
+import { motion } from "framer-motion";
+import {
+  BiCheckCircle,
+  BiCoinStack,
+  BiEdit,
+  BiPlus,
+  BiRevision,
+  BiTransfer,
+  BiTrash,
+  BiTrendingDown,
+  BiTrendingUp,
+  BiWallet,
+} from "react-icons/bi";
+import { PageHeader, KpiCard } from "@/app/components/ui/WorkspacePrimitives";
+import { STAGGER_CONTAINER } from "@/app/utils/motion";
 import { toast } from "sonner";
 import { formatAmountParts, cFormat } from "@/app/utils/currencyFormat";
 import { useAuth } from "@/app/contexts/AuthContext";
@@ -233,80 +247,89 @@ export default function Page() {
   };
 
   return (
-    <div className="flex flex-col gap-6 pb-6">
-      {/* KPI Summary & Actions Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-surface-elevated/50 p-5 rounded-2xl border border-line-subtle">
-        <div className="flex flex-wrap items-center gap-6">
-          <div>
-            <div className="text-xs text-ink-subtle">
-              Net Worth ({combinedWallets.length}{" "}
-              {combinedWallets.length === 1 ? "Wallet" : "Wallets"})
-            </div>
-            <div className="text-xl font-light text-ink-primary mt-0.5 tabular-nums">
-              {cFormat(analytics?.summary?.netWorth ?? totals.balance, { currency })}
-            </div>
-          </div>
-
-          {(analytics?.summary?.totalAssets !== undefined || analytics?.summary?.totalLiabilities !== undefined) && (
-            <div className="hidden sm:flex items-center gap-4 text-xs tabular-nums">
-              <div>
-                <span className="text-ink-subtle">Assets: </span>
-                <span className="text-ink-primary font-medium">
-                  {cFormat(analytics?.summary?.totalAssets ?? totals.balance, { currency })}
-                </span>
-              </div>
-              {Number(analytics?.summary?.totalLiabilities) > 0 && (
-                <div>
-                  <span className="text-ink-subtle">Liabilities: </span>
-                  <span className="text-red-100 font-medium">
-                    {cFormat(analytics?.summary?.totalLiabilities, { currency })}
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="h-8 w-px bg-line-subtle hidden sm:block" />
-
-          <div>
-            <div className="text-xs text-ink-subtle">Period Earned</div>
-            <div className="text-base font-medium text-green-100 mt-0.5 tabular-nums">
-              +{cFormat(totals.earned, { currency })}
-            </div>
-          </div>
-
-          <div>
-            <div className="text-xs text-ink-subtle">Period Spent</div>
-            <div className="text-base font-medium text-red-100 mt-0.5 tabular-nums">
-              -{cFormat(totals.spent, { currency })}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          {combinedWallets.length >= 2 && (
+    <div className="flex flex-col gap-5 pb-8">
+      <PageHeader
+        title="Wealth & accounts"
+        subtitle={`Balances and utilization across ${combinedWallets.length} ${
+          combinedWallets.length === 1 ? "account" : "accounts"
+        }`}
+        actions={
+          <>
+            {combinedWallets.length >= 2 && (
+              <button
+                type="button"
+                onClick={() =>
+                  open(AddTransactionSidebar, { initialType: "transfer" })
+                }
+                className="ui-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <BiTransfer size={15} />
+                <span>Transfer</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() =>
-                open(AddTransactionSidebar, { initialType: "transfer" })
-              }
-              className="px-4 py-2 rounded-full bg-surface border border-line hover:bg-surface-hover text-ink-secondary text-sm font-normal flex items-center gap-1.5 cursor-pointer transition-all active:scale-[0.97]"
+              onClick={openCreateModal}
+              className="ui-btn-primary px-3.5 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <BiTransfer size={16} />
-              Transfer
+              <BiPlus size={15} />
+              <span>Add Account</span>
             </button>
-          )}
+          </>
+        }
+      />
 
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="px-4 py-2 bg-cta hover:bg-cta-hover text-cta-ink rounded-full text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-all active:scale-[0.97]"
-          >
-            <BiPlus size={18} />
-            Add Wallet
-          </button>
-        </div>
-      </div>
+      <motion.div
+        variants={STAGGER_CONTAINER}
+        initial="hidden"
+        animate="visible"
+        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5"
+      >
+        <KpiCard
+          label="Net worth"
+          value={cFormat(analytics?.summary?.netWorth ?? totals.balance, {
+            currency,
+            decimals: 0,
+          })}
+          meta={`${combinedWallets.length} active ${
+            combinedWallets.length === 1 ? "account" : "accounts"
+          }`}
+          icon={BiWallet}
+          tone="green"
+        />
+        <KpiCard
+          label="Total assets"
+          value={cFormat(analytics?.summary?.totalAssets ?? totals.balance, {
+            currency,
+            decimals: 0,
+          })}
+          meta="Liquid & investment accounts"
+          icon={BiTrendingUp}
+          tone="neutral"
+        />
+        <KpiCard
+          label="Period earned"
+          value={`+${cFormat(totals.earned, { currency, decimals: 0 })}`}
+          meta="Inflows this period"
+          icon={BiCoinStack}
+          tone="green"
+          valueClassName="text-green-100"
+        />
+        <KpiCard
+          label="Period spent"
+          value={`-${cFormat(totals.spent, { currency, decimals: 0 })}`}
+          meta={
+            Number(analytics?.summary?.totalLiabilities) > 0
+              ? `Debt: ${cFormat(analytics.summary.totalLiabilities, {
+                  currency,
+                  decimals: 0,
+                })}`
+              : "Outflows this period"
+          }
+          icon={BiTrendingDown}
+          tone="red"
+        />
+      </motion.div>
 
       {/* Asset Allocation, Net Worth History & Emergency Runway */}
       {!isLoading && combinedWallets.some((w) => (w.balance || 0) > 0) && (

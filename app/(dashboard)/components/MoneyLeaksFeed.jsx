@@ -164,9 +164,9 @@ export default function MoneyLeaksFeed({
               key={item.id}
               className={`p-4 rounded-2xl bg-surface border transition-colors flex flex-col justify-between gap-3 ${
                 isDanger
-                  ? "border-red-500/25 bg-red-500/[0.03]"
+                  ? "border-red-100/25 bg-red-10"
                   : isWarning
-                  ? "border-amber-500/25 bg-amber-500/[0.03]"
+                  ? "border-amber-100/25 bg-amber-10"
                   : "border-line-subtle hover:border-line"
               }`}
             >

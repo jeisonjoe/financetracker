@@ -170,7 +170,7 @@ export default function InsightsPage() {
             type="button"
             onClick={handleGenerate}
             disabled={generating}
-            className="bg-cta hover:bg-cta-hover text-cta-ink inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-xs sm:text-sm font-medium cursor-pointer transition-colors disabled:opacity-60"
+            className="ui-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm cursor-pointer disabled:opacity-60"
           >
             <BiRefresh size={16} className={generating ? "animate-spin" : ""} />
             <span>
@@ -186,7 +186,7 @@ export default function InsightsPage() {
 
       {/* Salary Cycle Pacing Banner */}
       {salaryCycle && (
-        <section className="bg-surface-elevated/50 border border-line-subtle rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 animate-fade-up">
+        <section className="ui-card p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-tint flex items-center justify-center text-ink-secondary shrink-0">
               <BiCalendar size={20} />

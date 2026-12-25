@@ -29,7 +29,7 @@ export default function WhatChangedCard({
   return (
     <section className="flex flex-col gap-4">
       {hasWeekly && (
-        <div className="bg-surface-elevated/45 border border-line-subtle rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+        <div className="bg-surface-elevated border border-line-subtle rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
           <span className="text-ink-body">
             <span className="font-medium text-ink-primary">Weekly Recap:</span>{" "}
             Spent{" "}
@@ -54,9 +54,9 @@ export default function WhatChangedCard({
         </div>
       )}
       {uncatCount > 0 && (
-        <div className="bg-accent-soft/50 border border-accent/25 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-amber-10 border border-amber-100/20 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 text-xs sm:text-sm">
-            <BiErrorCircle size={18} className="text-accent shrink-0" />
+            <BiErrorCircle size={18} className="text-amber-100 shrink-0" />
             <span className="text-ink-primary">
               <span className="font-medium">{uncatCount} uncategorized</span>{" "}
               {uncatCount === 1 ? "transaction" : "transactions"} (
@@ -68,7 +68,7 @@ export default function WhatChangedCard({
           </div>
           <Link
             href="/dashboard/transactions?category=Uncategorized"
-            className="px-3.5 py-1.5 rounded-full bg-surface-elevated hover:bg-surface-hover border border-line-subtle text-xs font-medium text-ink-primary transition-colors"
+            className="ui-btn-secondary px-3.5 py-1.5 text-xs"
           >
             Review Now →
           </Link>
@@ -76,11 +76,11 @@ export default function WhatChangedCard({
       )}
 
       {catDrivers.length > 0 && (
-        <div className="bg-surface-elevated/45 border border-line-subtle rounded-2xl p-5 flex flex-col gap-4">
+        <div className="bg-surface-elevated border border-line-subtle rounded-2xl p-5 flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-base font-normal text-ink-secondary">
-                What Changed vs. Last Month
+              <h3 className="text-sm font-semibold text-ink-primary">
+                What changed vs. last month
               </h3>
               <p className="text-xs text-ink-subtle mt-0.5">
                 {expenseDelta >= 0 ? "Spending is up" : "Spending is down"}{" "}

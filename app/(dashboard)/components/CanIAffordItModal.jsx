@@ -220,10 +220,10 @@ export default function CanIAffordItModal({
             <div
               className={`p-3 rounded-xl flex items-start gap-3 border ${
                 simulation.verdict === "safe"
-                  ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-800"
+                  ? "bg-green-10 border-green-100/20 text-green-100"
                   : simulation.verdict === "caution"
-                  ? "bg-amber-500/10 border-amber-500/20 text-amber-800"
-                  : "bg-red-500/10 border-red-500/20 text-red-800"
+                  ? "bg-amber-10 border-amber-100/20 text-amber-100"
+                  : "bg-red-10 border-red-100/20 text-red-100"
               }`}
             >
               {simulation.verdict === "safe" ? (
@@ -285,7 +285,7 @@ export default function CanIAffordItModal({
                   <span className="flex items-center gap-1.5">
                     <BiShieldQuarter
                       size={15}
-                      className={simulation.dipsIntoBills ? "text-red-100" : "text-emerald-600"}
+                      className={simulation.dipsIntoBills ? "text-red-100" : "text-green-100"}
                     />
                     <span>
                       Fixed Bills &amp; Subscriptions ({cFormat(simulation.upcomingBills, { currency })})
@@ -293,7 +293,7 @@ export default function CanIAffordItModal({
                   </span>
                   <span
                     className={`font-medium ${
-                      simulation.dipsIntoBills ? "text-red-100" : "text-emerald-600"
+                      simulation.dipsIntoBills ? "text-red-100" : "text-green-100"
                     }`}
                   >
                     {simulation.dipsIntoBills ? "Endangered" : "100% Protected"}
@@ -302,10 +302,10 @@ export default function CanIAffordItModal({
 
                 <div className="flex items-center justify-between text-ink-body">
                   <span className="flex items-center gap-1.5">
-                    <BiCheckCircle size={15} className="text-emerald-600" />
+                    <BiCheckCircle size={15} className="text-green-100" />
                     <span>Emergency Buffer &amp; Savings Goals</span>
                   </span>
-                  <span className="font-medium text-emerald-600">Intact</span>
+                  <span className="font-medium text-green-100">Intact</span>
                 </div>
               </div>
             </div>
