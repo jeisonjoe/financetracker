@@ -280,24 +280,67 @@ export class TransactionService {
 
       for (const existing of targets) {
         const meta = existing.meta || existing.transaction || {};
-        const nextCategory = patch.category ? String(patch.category).trim() : null;
+        const nextType =
+          patch.type === "transfer" || patch.type === "income" || patch.type === "expense"
+            ? patch.type
+            : existing.type;
+        const nextCategory =
+          nextType === "transfer" && !patch.category
+            ? "Transfer"
+            : patch.category
+            ? String(patch.category).trim()
+            : null;
+        const hasSubcategoryPatch = patch.subcategory !== undefined;
+        const nextSubcategory =
+          nextType === "transfer"
+            ? null
+            : hasSubcategoryPatch && patch.subcategory
+            ? String(patch.subcategory).trim()
+            : null;
+
         const addTags = Array.isArray(patch.addTags)
           ? patch.addTags.map((t) => String(t).trim().replace(/^#/, "")).filter(Boolean)
           : [];
         const existingTags = Array.isArray(meta.tags) ? meta.tags : [];
-        const mergedTags = addTags.length > 0
-          ? Array.from(new Set([...existingTags, ...addTags]))
-          : existingTags;
+        const mergedTags =
+          addTags.length > 0
+            ? Array.from(new Set([...existingTags, ...addTags]))
+            : existingTags;
 
         const nextMeta = {
           ...meta,
           ...(nextCategory ? { category: { key: nextCategory, name: nextCategory } } : {}),
+          ...(hasSubcategoryPatch || nextType === "transfer"
+            ? nextSubcategory
+              ? { subcategory: { key: nextSubcategory, name: nextSubcategory } }
+              : { subcategory: null }
+            : {}),
           ...(addTags.length > 0 ? { tags: mergedTags } : {}),
           ...(patch.settled !== undefined ? { settled: Boolean(patch.settled) } : {}),
+          ...(patch.is_reimbursable !== undefined
+            ? { is_reimbursable: Boolean(patch.is_reimbursable) }
+            : {}),
+          ...(patch.exclude_from_totals !== undefined
+            ? { exclude_from_totals: Boolean(patch.exclude_from_totals) }
+            : {}),
+          ...(patch.is_split !== undefined ? { is_split: Boolean(patch.is_split) } : {}),
+          ...(patch.split_person !== undefined
+            ? {
+                split_person: patch.split_person
+                  ? MerchantRuleService.titleCase(String(patch.split_person).trim())
+                  : null,
+              }
+            : {}),
+          ...(patch.split_type !== undefined
+            ? { split_type: String(patch.split_type).trim() || "lent" }
+            : {}),
+          ...(patch.to_wallet
+            ? { to_wallet: { key: String(patch.to_wallet), name: String(patch.to_wallet) } }
+            : {}),
         };
 
         await this.transactionRepo.update(existing.id, userId, {
-          type: existing.type,
+          type: nextType,
           amount: existing.amount,
           created_at: existing.createdAt,
           transaction: nextMeta,

@@ -78,9 +78,9 @@ function TransactionQuickView({ tx, currency, backLabel, onBack, onEdit, showBac
 
   const typeLabel = isIncome ? "Income" : isTransfer ? "Transfer" : "Expense";
   const typeBadgeClass = isIncome
-    ? "bg-emerald-500/10 text-emerald-500"
+    ? "bg-green-10 text-green-100"
     : isTransfer
-    ? "bg-sky-500/10 text-sky-500"
+    ? "bg-info-10 text-info-100"
     : "bg-tint text-ink-secondary";
 
   const titleText = tx.resolvedNote || tx.resolvedPayee || tx.resolvedCategory;
@@ -134,7 +134,7 @@ function TransactionQuickView({ tx, currency, backLabel, onBack, onEdit, showBac
 
         <div
           className={`text-2xl font-semibold tabular-nums mt-1 ${
-            isIncome ? "text-emerald-500" : "text-ink-primary"
+            isIncome ? "text-green-100" : "text-ink-primary"
           }`}
         >
           {isIncome ? "+" : isExpense ? "-" : ""}

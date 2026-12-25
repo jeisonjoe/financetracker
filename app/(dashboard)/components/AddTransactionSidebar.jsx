@@ -698,7 +698,7 @@ export default function AddTransactionSidebar(props) {
                         className={
                           diff === 0
                             ? "text-green-100 font-medium"
-                            : "text-amber-600 font-medium"
+                            : "text-amber-100 font-medium"
                         }
                       >
                         {diff === 0

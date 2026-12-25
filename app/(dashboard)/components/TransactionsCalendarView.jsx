@@ -189,7 +189,7 @@ export default function TransactionsCalendarView({
                   <span
                     className={`text-xs tabular-nums ${
                       isToday
-                        ? "px-1.5 py-0.5 rounded-full bg-accent text-white font-medium leading-none"
+                        ? "px-1.5 py-0.5 rounded-full bg-cta text-cta-ink font-medium leading-none"
                         : isSelected
                         ? "font-semibold text-ink-primary"
                         : "text-ink-secondary"
