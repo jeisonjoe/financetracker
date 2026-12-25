@@ -48,7 +48,12 @@ import Dropdown from "@/app/components/Dropdown";
 import Checkbox from "@/app/components/Checkbox";
 import AddTransactionSidebar from "./AddTransactionSidebar";
 import { useGlobalPeriod } from "@/app/store/PeriodStore";
-import { getPeriodDateBounds } from "@/app/utils/dateBounds";
+import {
+  getPeriodDateBounds,
+  getPeriodKeyForMonth,
+  parseLocalDate,
+  toIsoDate,
+} from "@/app/utils/dateBounds";
 
 function mapTransaction(txn) {
   const txMeta = txn.transaction || {};
@@ -62,7 +67,7 @@ function mapTransaction(txn) {
       day: "numeric",
       year: "numeric",
     }),
-    iso_date: createdDate.toISOString().split("T")[0],
+    iso_date: toIsoDate(createdDate),
     amount: txn.amount,
     category:
       txn.category ||
@@ -160,7 +165,7 @@ export default function TransactionsWidget({
     return () => clearTimeout(timer);
   }, [search]);
 
-  const { period } = useGlobalPeriod();
+  const { period, setPeriod } = useGlobalPeriod();
   const { data: periodAnalytics } = useAnalytics(period);
   const dateBounds = useMemo(() => {
     if (period === "salary_cycle" && periodAnalytics?.salaryCycle?.lastSalaryDate) {
@@ -171,6 +176,15 @@ export default function TransactionsWidget({
     }
     return getPeriodDateBounds(period);
   }, [period, periodAnalytics?.salaryCycle]);
+
+  const activeCalendarMonthDate = useMemo(() => {
+    if (dateBounds.startDate) {
+      const parsed = parseLocalDate(dateBounds.startDate);
+      if (parsed) return new Date(parsed.getFullYear(), parsed.getMonth(), 1);
+    }
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  }, [dateBounds.startDate]);
 
   const knownFriends = useMemo(() => {
     const byPerson = periodAnalytics?.splitsSummary?.byPerson || [];
@@ -257,6 +271,8 @@ export default function TransactionsWidget({
     };
   }, [bulkMenuOpen]);
 
+  const effectivePageSize = !compact && viewMode === "calendar" ? 500 : pageSize;
+
   const {
     data,
     isLoading,
@@ -264,7 +280,7 @@ export default function TransactionsWidget({
     hasNextPage,
     fetchNextPage,
   } = useTransactionsInfinite({
-    pageSize,
+    pageSize: effectivePageSize,
     type: filter,
     search: debouncedSearch,
     wallet: walletFilter,
@@ -284,7 +300,7 @@ export default function TransactionsWidget({
         (c) => String(c.parent_id || c.parentId) === String(p.id)
       );
       for (const s of subs) {
-        opts.push({ key: s.name, name: `↳ ${s.name} (${p.name})` });
+        opts.push({ key: s.name, name: s.name, isSub: true });
       }
     }
     return opts;
@@ -517,11 +533,27 @@ export default function TransactionsWidget({
     open(AddTransactionSidebar, { transaction: item });
   };
 
-  const groupedData = items.reduce((acc, item) => {
-    if (!acc[item.date]) acc[item.date] = [];
-    acc[item.date].push(item);
-    return acc;
-  }, {});
+  const groupedData = useMemo(() => {
+    const groups = {};
+    for (const item of items) {
+      const key = item.iso_date || item.date;
+      if (!groups[key]) {
+        const d = item.original_date;
+        const label =
+          d instanceof Date && !Number.isNaN(d.getTime())
+            ? d.toLocaleDateString("en-US", {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })
+            : item.date;
+        groups[key] = { label, items: [] };
+      }
+      groups[key].items.push(item);
+    }
+    return groups;
+  }, [items]);
 
   const filterTabs = [
     { key: "", label: "All" },
@@ -662,9 +694,10 @@ export default function TransactionsWidget({
                 />
               </div>
 
-              <div className="w-40 sm:w-48">
+              <div className="w-40 sm:w-44">
                 <Dropdown
                   ariaLabel="Filter by category"
+                  menuClass="min-w-[200px]"
                   options={[
                     { key: "", name: "All Categories" },
                     ...categoryFilterOptions,
@@ -839,6 +872,11 @@ export default function TransactionsWidget({
           <TransactionsCalendarView
             items={items}
             currency={currency}
+            loading={loading}
+            excludeTransfers={excludeTransfers}
+            activeMonthDate={activeCalendarMonthDate}
+            onChangeMonth={(y, m) => setPeriod(getPeriodKeyForMonth(y, m))}
+            renderRowAvatar={renderRowAvatar}
             onSelectTransaction={handleEdit}
             onAddForDate={(dateKey) =>
               open(AddTransactionSidebar, { initialValues: { date: dateKey } })
@@ -854,7 +892,8 @@ export default function TransactionsWidget({
             <div className="col-span-2 text-right">Amount</div>
           </div>
 
-          {Object.entries(groupedData).map(([date, groupItems]) => {
+          {Object.entries(groupedData).map(([dateKey, group]) => {
+            const groupItems = group.items;
             const dayIncome = groupItems
               .filter((t) => t.type === "income")
               .reduce((s, t) => s + Number(t.amount || 0), 0);
@@ -866,22 +905,35 @@ export default function TransactionsWidget({
               : groupItems
                   .filter((t) => t.type === "transfer")
                   .reduce((s, t) => s + Number(t.amount || 0), 0);
-            const dayNet = dayIncome - (dayExpense + dayTransfers);
+            const dayOutflow = dayExpense + dayTransfers;
+            const dayNet = dayIncome - dayOutflow;
 
             return (
-            <div key={date} className="flex flex-col pt-3 pb-1">
-              <div className="flex items-center justify-between gap-2 px-3 py-1.5 text-[11px] border-b border-line-faint">
+            <div key={dateKey} className="flex flex-col pt-3 pb-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-[11px] border-b border-line-faint">
                 <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
-                  <span className="font-medium text-ink-secondary">{date}</span>
+                  <span className="font-medium text-ink-secondary">{group.label}</span>
                   <span className="text-ink-faint">·</span>
                   <span className="text-ink-faint">
                     {groupItems.length} {groupItems.length === 1 ? "item" : "items"}
                   </span>
-                  {(dayIncome > 0 || dayExpense > 0 || dayTransfers > 0) && (
-                    <>
-                      <span className="text-ink-faint">·</span>
+                </div>
+
+                {(dayIncome > 0 || dayOutflow > 0) && (
+                  <div className="flex items-center gap-2 tabular-nums">
+                    {dayIncome > 0 && (
+                      <span className="text-green-100">
+                        +{cFormat(dayIncome, { currency, decimals: 0 })}
+                      </span>
+                    )}
+                    {dayOutflow > 0 && (
+                      <span className="text-red-100">
+                        -{cFormat(dayOutflow, { currency, decimals: 0 })}
+                      </span>
+                    )}
+                    {dayIncome > 0 && dayOutflow > 0 && (
                       <span
-                        className={`font-medium tabular-nums ${
+                        className={`font-medium ${
                           dayNet > 0
                             ? "text-green-100"
                             : dayNet < 0
@@ -889,12 +941,12 @@ export default function TransactionsWidget({
                             : "text-ink-faint"
                         }`}
                       >
-                        {dayNet > 0 ? "+" : dayNet < 0 ? "-" : ""}
-                        {cFormat(Math.abs(dayNet), { currency, decimals: 0 })} net
+                        ({dayNet > 0 ? "+" : dayNet < 0 ? "-" : ""}
+                        {cFormat(Math.abs(dayNet), { currency, decimals: 0 })} net)
                       </span>
-                    </>
-                  )}
-                </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col divide-y divide-line-faint">
