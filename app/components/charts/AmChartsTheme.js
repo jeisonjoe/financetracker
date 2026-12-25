@@ -32,7 +32,7 @@ export function resolveCategoryColor(color, index = 0) {
 
 export const AM_COLORS = {
   get accent() {
-    return am5.color(isLightThemeActive() ? "#c8462c" : "#e16449");
+    return am5.color(isLightThemeActive() ? "#52525b" : "#a1a1aa");
   },
   get green() {
     return am5.color(isLightThemeActive() ? "#15803d" : "#4ade80");

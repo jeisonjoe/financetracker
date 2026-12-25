@@ -2,6 +2,7 @@ export const THEME_STORAGE_KEY = "fintrack_theme";
 export const ACCENT_STORAGE_KEY = "fintrack_accent";
 
 export const ACCENT_PRESETS = [
+  { key: "silver", label: "Silver", hex: "#a1a1aa", soft: "rgba(161, 161, 170, 0.16)" },
   { key: "coral", label: "Coral", hex: "#e16449", soft: "rgba(225, 100, 73, 0.18)" },
   { key: "emerald", label: "Emerald", hex: "#10b981", soft: "rgba(16, 185, 129, 0.16)" },
   { key: "sky", label: "Sky", hex: "#38bdf8", soft: "rgba(56, 189, 248, 0.16)" },
@@ -35,12 +36,12 @@ export function applyTheme(theme) {
 }
 
 export function getSavedAccent() {
-  if (typeof window === "undefined") return "coral";
+  if (typeof window === "undefined") return "silver";
   try {
     const val = window.localStorage.getItem(ACCENT_STORAGE_KEY);
-    return ACCENT_PRESETS.some((p) => p.key === val) ? val : "coral";
+    return ACCENT_PRESETS.some((p) => p.key === val) ? val : "silver";
   } catch {
-    return "coral";
+    return "silver";
   }
 }
 

@@ -157,7 +157,7 @@ export default function RunwayLineChart({
 
     actualSeries.get("tooltip").label.set(
       "text",
-      "[#a1a1aa]{categoryX} Actual Spend:[/] [#e16449]{valueY.formatNumber('#,###')} " + currency + "[/]"
+      "[#a1a1aa]{categoryX} Actual Spend:[/] [#d4d4d8]{valueY.formatNumber('#,###')} " + currency + "[/]"
     );
 
     actualSeries.data.setAll(chartData);

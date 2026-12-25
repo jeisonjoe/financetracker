@@ -45,13 +45,13 @@
   --theme-tint-active: rgba(255, 255, 255, 0.12);
 
   /* Brand & Semantic Status Colors */
-  --theme-accent: #e16449;
-  --theme-accent-soft: rgba(225, 100, 73, 0.18);
+  --theme-accent: #a1a1aa;
+  --theme-accent-soft: rgba(161, 161, 170, 0.16);
   --theme-accent-mild: #d4d4d8;
   --theme-green: #4ade80;
   --theme-green-soft: rgba(74, 222, 128, 0.12);
-  --theme-red: #f87171;
-  --theme-red-soft: rgba(248, 113, 113, 0.12);
+  --theme-red: #d97777;
+  --theme-red-soft: rgba(217, 119, 119, 0.12);
 
   /* Wallet Card Surfaces & Peeking Deck */
   --theme-wallet-card-bg: linear-gradient(135deg, #1e1e28 0%, #14131c 50%, #0d0c13 100%);
@@ -111,13 +111,13 @@
   --theme-tint-active: rgba(20, 20, 19, 0.14);
 
   /* Brand & Semantic Status Colors */
-  --theme-accent: #b83b22;
-  --theme-accent-soft: rgba(184, 59, 34, 0.14);
+  --theme-accent: #52525b;
+  --theme-accent-soft: rgba(82, 82, 91, 0.12);
   --theme-accent-mild: #3d403b;
   --theme-green: #146c35;
   --theme-green-soft: rgba(20, 108, 53, 0.13);
-  --theme-red: #a91b1b;
-  --theme-red-soft: rgba(169, 27, 27, 0.12);
+  --theme-red: #b84a4a;
+  --theme-red-soft: rgba(184, 74, 74, 0.12);
 
   /* Wallet Card Surfaces & Peeking Deck */
   --theme-wallet-card-bg: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
