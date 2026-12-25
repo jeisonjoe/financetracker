@@ -102,7 +102,7 @@ const IconPicker = memo(function IconPicker({ selected, onSelect }) {
                 Loading...
               </div>
             ) : (
-              <div className="grid grid-cols-6 gap-1.5 overflow-auto no-scrollbar">
+              <div className="grid grid-cols-6 gap-1.5 overflow-auto scrollbar-minimal pr-0.5">
                 {icons.map((icon, i) => (
                   <button
                     type="button"

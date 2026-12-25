@@ -10,6 +10,7 @@ export default function RhsSidebar() {
   const { isOpen, component: Component, close, props } = useRhsSidebarStore();
   const { title, onclose } = props;
   const ref = useRef();
+  const mouseDownOnBackdropRef = useRef(false);
 
   const handleClose = () => {
     onclose && onclose();
@@ -24,10 +25,14 @@ export default function RhsSidebar() {
           animate={MODAL_BACKDROP.animate}
           exit={MODAL_BACKDROP.exit}
           className="fixed inset-0 z-40 w-full h-full bg-backdrop backdrop-blur-xs"
+          onMouseDown={(e) => {
+            mouseDownOnBackdropRef.current = e.target === e.currentTarget;
+          }}
           onMouseUp={(e) => {
-            if (ref.current && !ref.current.contains(e.target)) {
+            if (mouseDownOnBackdropRef.current && e.target === e.currentTarget) {
               handleClose();
             }
+            mouseDownOnBackdropRef.current = false;
           }}
         >
           <motion.aside
@@ -37,7 +42,7 @@ export default function RhsSidebar() {
             exit={DRAWER_PANEL.exit}
             className="fixed z-50 right-0 top-0 h-screen w-full max-w-lg bg-surface p-6 sm:p-8 flex flex-col justify-between border-l border-line-subtle"
           >
-            <div className="flex flex-col gap-5 grow overflow-y-auto no-scrollbar pb-2">
+            <div className="flex flex-col gap-5 grow overflow-y-auto scrollbar-minimal pr-1 pb-2">
               <div className="flex items-center justify-between text-ink-primary pb-3 border-b border-line-subtle">
                 <span className="text-xl font-normal">{title || ""}</span>
                 <button

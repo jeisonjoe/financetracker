@@ -64,7 +64,9 @@ export default function Dropdown({
         <div className="flex items-center gap-2 overflow-hidden">
           {icon && <div className="flex-shrink-0 flex items-center">{icon}</div>}
           <span
-            className={`truncate text-sm ${
+            className={`truncate ${
+              triggerClass ? "" : "text-sm"
+            } ${
               selectedOption?.name ? "text-ink-primary font-medium" : "text-ink-subtle"
             }`}
           >
@@ -72,7 +74,7 @@ export default function Dropdown({
           </span>
         </div>
         <BiChevronDown
-          size={18}
+          size={triggerClass ? 15 : 18}
           className={`text-ink-subtle flex-shrink-0 transition-transform duration-200 ${
             open ? "rotate-180 text-ink-body" : ""
           }`}
@@ -81,7 +83,7 @@ export default function Dropdown({
 
       {open && options && (
         <div
-          className={`absolute p-1.5 bg-surface-elevated border border-line w-full min-w-[160px] left-0 top-[calc(100%+6px)] flex flex-col gap-0.5 rounded-xl shadow-dropdown-sm z-50 max-h-60 overflow-y-auto scrollbar-minimal animate-modal-in ${menuClass}`}
+          className={`absolute p-1 bg-surface-elevated border border-line min-w-full w-max max-w-[280px] left-0 top-[calc(100%+6px)] flex flex-col gap-0.5 rounded-xl shadow-dropdown-sm z-50 max-h-64 overflow-y-auto scrollbar-minimal animate-modal-in ${menuClass}`}
         >
           {options.map((item, i) => {
             const isSelected =
@@ -93,11 +95,16 @@ export default function Dropdown({
                 type="button"
                 key={(item.key ?? item.name) + i}
                 onClick={() => handleSelect(item)}
-                className={`${
+                className={`w-full shrink-0 ${
                   isSelected
                     ? "bg-tint-active text-ink-primary font-medium"
-                    : "text-ink-muted"
-                } text-left text-sm px-3 py-2 rounded-lg transition-colors hover:bg-tint-subtle hover:text-ink-primary cursor-pointer`}
+                    : item.isSub
+                    ? "text-ink-subtle"
+                    : "text-ink-secondary font-medium"
+                } ${
+                  item.isSub ? "pl-5 pr-2.5" : "px-2.5"
+                } text-left text-xs py-1.5 rounded-lg transition-colors hover:bg-tint-subtle hover:text-ink-primary cursor-pointer whitespace-nowrap truncate`}
+                title={item.name}
               >
                 {item.name}
               </button>

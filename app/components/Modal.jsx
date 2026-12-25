@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BiX } from "react-icons/bi";
 import { MODAL_BACKDROP, MODAL_PANEL } from "@/app/utils/motion";
@@ -17,6 +17,7 @@ export default function Modal({
   maxWidth = "max-w-md",
   children,
 }) {
+  const mouseDownOnBackdropRef = useRef(false);
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e) => {
@@ -36,7 +37,15 @@ export default function Modal({
           animate={MODAL_BACKDROP.animate}
           exit={MODAL_BACKDROP.exit}
           className="fixed z-50 inset-0 flex items-center justify-center bg-backdrop backdrop-blur-xs p-4"
-          onClick={() => onClose?.()}
+          onMouseDown={(e) => {
+            mouseDownOnBackdropRef.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            if (mouseDownOnBackdropRef.current && e.target === e.currentTarget) {
+              onClose?.();
+            }
+            mouseDownOnBackdropRef.current = false;
+          }}
         >
           <motion.div
             initial={MODAL_PANEL.initial}

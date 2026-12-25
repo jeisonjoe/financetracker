@@ -147,18 +147,25 @@ const Checkbox = forwardRef(function Checkbox(
   }
 
   // Wrapped with label and description
+  const hasDescription = Boolean(description);
   return (
     <label
       htmlFor={id}
-      className={`inline-flex items-start gap-2.5 select-none ${
+      className={`inline-flex ${
+        hasDescription ? "items-start" : "items-center"
+      } gap-2.5 select-none ${
         disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
       } ${className}`}
     >
-      <div className="pt-0.5 shrink-0">{checkboxBox}</div>
+      {hasDescription ? (
+        <span className="inline-flex shrink-0 mt-[1px]">{checkboxBox}</span>
+      ) : (
+        checkboxBox
+      )}
       <div className="flex flex-col min-w-0">
         {label && (
           <span
-            className={`${sizeStyles.text} font-medium text-ink-primary leading-tight`}
+            className={`${sizeStyles.text} font-medium text-ink-primary leading-snug`}
           >
             {label}
           </span>
