@@ -18,6 +18,8 @@ export default function Slider({
   disabled = false,
   ariaLabel,
   ariaLabelledBy,
+  showDragTooltip = true,
+  formatTooltip,
 }) {
   const trackRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -134,6 +136,16 @@ export default function Slider({
           className={`h-full rounded-full ${fillClassName} ${motionClass}`}
         />
       </div>
+
+      {/* Drag Tooltip */}
+      {showDragTooltip && isDragging && (
+        <div
+          style={{ left: `${percent}%` }}
+          className="absolute -top-7 -translate-x-1/2 px-2 py-0.5 rounded-md bg-cta text-cta-ink text-[10px] font-medium whitespace-nowrap tabular-nums pointer-events-none z-20"
+        >
+          {formatTooltip ? formatTooltip(clampedValue) : `${clampedValue}%`}
+        </div>
+      )}
 
       {/* Custom Thumb */}
       <div
