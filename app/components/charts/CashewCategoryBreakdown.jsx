@@ -22,6 +22,7 @@ export default function CashewCategoryBreakdown({
   pace = null,
   showSubcategories = true,
   showChart = true,
+  compact = false,
   onSelectCategory = null,
   onSelectSubcategory = null,
   linkHref = null,
@@ -36,7 +37,7 @@ export default function CashewCategoryBreakdown({
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={`flex flex-col ${compact ? "gap-2.5" : "gap-4"}`}>
       {showChart && (
         <CategoryDrilldownChart
           categories={categories}
@@ -45,11 +46,11 @@ export default function CashewCategoryBreakdown({
           highlightedName={hoveredName}
           onHoverCategory={setHoveredName}
           showPills={false}
-          showSegmentedBar={true}
+          showSegmentedBar={!compact}
         />
       )}
 
-      <div className="flex flex-col gap-2">
+      <div className={`flex flex-col ${compact ? "gap-1" : "gap-2"}`}>
         {visibleCategories.map((cat, idx) => {
           const hex = resolveCategoryColor(cat.color, idx);
           const hasBudget = (cat.budget || 0) > 0;
@@ -69,10 +70,10 @@ export default function CashewCategoryBreakdown({
 
           const rowContent = (
             <>
-              <div className="flex items-center gap-3">
+              <div className={`flex items-center ${compact ? "gap-2.5" : "gap-3"}`}>
                 {/* Cashew colored circular icon badge */}
                 <div
-                  className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105"
+                  className={`${compact ? "w-7 h-7" : "w-9 h-9"} rounded-full flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-105`}
                   style={{
                     backgroundColor: `${hex}1f`,
                     color: hex,
@@ -81,12 +82,12 @@ export default function CashewCategoryBreakdown({
                   <RenderIcon
                     icon={cat.icon}
                     name={cat.name}
-                    props={{ className: "text-base" }}
+                    props={{ className: compact ? "text-sm" : "text-base" }}
                   />
                 </div>
 
                 {/* Title, count & budget meta + Amount & Share */}
-                <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                <div className={`flex-1 min-w-0 flex flex-col ${compact ? "gap-1" : "gap-1.5"}`}>
                   <div className="flex items-baseline justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="text-xs sm:text-sm font-medium text-ink-primary truncate">
@@ -126,20 +127,22 @@ export default function CashewCategoryBreakdown({
                   </div>
 
                   {/* Secondary meta line: tx count & budget remaining */}
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-ink-subtle">
-                    <span>
-                      {txnCount > 0
-                        ? `${txnCount} ${txnCount === 1 ? "transaction" : "transactions"}`
-                        : `${cat.sharePercent}% of total`}
-                    </span>
-                    {hasBudget && (
-                      <span className="tabular-nums">
-                        {cat.overBudget
-                          ? `${cFormat(cat.spent - (cat.effectiveBudget || cat.budget), { currency })} over`
-                          : `${cFormat((cat.effectiveBudget || cat.budget) - cat.spent, { currency })} left of ${cFormat(cat.effectiveBudget || cat.budget, { currency })}`}
+                  {(!compact || hasBudget) && (
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-ink-subtle">
+                      <span>
+                        {txnCount > 0
+                          ? `${txnCount} ${txnCount === 1 ? "transaction" : "transactions"}`
+                          : `${cat.sharePercent}% of total`}
                       </span>
-                    )}
-                  </div>
+                      {hasBudget && (
+                        <span className="tabular-nums">
+                          {cat.overBudget
+                            ? `${cFormat(cat.spent - (cat.effectiveBudget || cat.budget), { currency })} over`
+                            : `${cFormat((cat.effectiveBudget || cat.budget) - cat.spent, { currency })} left of ${cFormat(cat.effectiveBudget || cat.budget, { currency })}`}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -193,7 +196,9 @@ export default function CashewCategoryBreakdown({
             </>
           );
 
-          const sharedClassName = `group flex flex-col gap-1.5 p-2.5 rounded-xl transition-all duration-150 cursor-pointer ${
+          const sharedClassName = `group flex flex-col gap-1.5 ${
+            compact ? "px-2 py-1.5" : "p-2.5"
+          } rounded-xl transition-all duration-150 cursor-pointer ${
             isHighlighted ? "bg-surface-hover/80" : "hover:bg-surface"
           } ${isDimmed ? "opacity-65" : "opacity-100"}`;
 

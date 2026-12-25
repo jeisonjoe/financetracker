@@ -350,7 +350,7 @@ export default function Page() {
       {widgets.paceAndCategories && (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Left: Cashflow Pulse & Spending Pace */}
-        <div className="lg:col-span-7 bg-surface-elevated/45 border border-line-subtle rounded-2xl p-5 flex flex-col justify-between gap-5">
+        <div className="lg:col-span-7 bg-surface-elevated/45 border border-line-subtle rounded-2xl p-5 flex flex-col gap-5">
           {/* Spending Pace Bar */}
           <div className="flex flex-col gap-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -399,8 +399,42 @@ export default function Page() {
             </div>
           </div>
 
+          {/* 14-Day Quick Summary Strip */}
+          {(() => {
+            const winIncome = dailyTrend.reduce((s, d) => s + (d.income || 0), 0);
+            const winExpense = dailyTrend.reduce((s, d) => s + (d.expense || 0), 0);
+            const winNet = winIncome - winExpense;
+            return (
+              <div className="grid grid-cols-3 gap-2.5 p-3 rounded-xl bg-surface/60 border border-line-faint">
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[11px] text-ink-subtle">14d Income</span>
+                  <span className="text-sm font-medium text-green-100 tabular-nums">
+                    +{cFormat(winIncome, { currency, decimals: 0 })}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[11px] text-ink-subtle">14d Expense</span>
+                  <span className="text-sm font-medium text-accent tabular-nums">
+                    -{cFormat(winExpense, { currency, decimals: 0 })}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-[11px] text-ink-subtle">14d Net</span>
+                  <span
+                    className={`text-sm font-medium tabular-nums ${
+                      winNet >= 0 ? "text-green-100" : "text-red-100"
+                    }`}
+                  >
+                    {winNet >= 0 ? "+" : ""}
+                    {cFormat(winNet, { currency, decimals: 0 })}
+                  </span>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* 14-Day Daily Cashflow Chart */}
-          <div className="flex flex-col gap-3 pt-3 border-t border-line-faint">
+          <div className="flex-1 flex flex-col gap-3 pt-3 border-t border-line-faint">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="text-ink-subtle flex items-center gap-1.5">
                 <BiTrendingUp size={15} />
@@ -474,38 +508,40 @@ export default function Page() {
               </div>
             </div>
 
-            {trendChartType === "trajectory" ? (
-              <MonthlyTrajectoryChart
-                data={data?.monthlyTrajectory || []}
-                currency={currency}
-                height={140}
-              />
-            ) : maxTrendValue === 0 ? (
-              <div className="h-32 flex items-center justify-center text-xs text-ink-faint rounded-xl bg-surface/60 border border-line-faint">
-                No income or expenses recorded in this window yet.
-              </div>
-            ) : trendChartType === "bars" ? (
-              <CashflowBarChart
-                dailyTrend={dailyTrend}
-                currency={currency}
-                height={140}
-                onHoverDay={setHoveredDay}
-              />
-            ) : trendChartType === "limit" ? (
-              <DailySpendBenchmarkChart
-                dailyTrend={dailyTrend}
-                dailyAllowance={pace.dailyAllowance || 0}
-                avgDailySpend={pace.avgDailySpend || 0}
-                currency={currency}
-                height={140}
-              />
-            ) : (
-              <SpendingTrendLineChart
-                dailyTrend={dailyTrend}
-                currency={currency}
-                height={140}
-              />
-            )}
+            <div className="h-[220px] flex flex-col">
+              {trendChartType === "trajectory" ? (
+                <MonthlyTrajectoryChart
+                  data={data?.monthlyTrajectory || []}
+                  currency={currency}
+                  height="100%"
+                />
+              ) : maxTrendValue === 0 ? (
+                <div className="flex-1 min-h-[140px] flex items-center justify-center text-xs text-ink-faint rounded-xl bg-surface/60 border border-line-faint">
+                  No income or expenses recorded in this window yet.
+                </div>
+              ) : trendChartType === "bars" ? (
+                <CashflowBarChart
+                  dailyTrend={dailyTrend}
+                  currency={currency}
+                  height="100%"
+                  onHoverDay={setHoveredDay}
+                />
+              ) : trendChartType === "limit" ? (
+                <DailySpendBenchmarkChart
+                  dailyTrend={dailyTrend}
+                  dailyAllowance={pace.dailyAllowance || 0}
+                  avgDailySpend={pace.avgDailySpend || 0}
+                  currency={currency}
+                  height="100%"
+                />
+              ) : (
+                <SpendingTrendLineChart
+                  dailyTrend={dailyTrend}
+                  currency={currency}
+                  height="100%"
+                />
+              )}
+            </div>
           </div>
         </div>
 
@@ -562,8 +598,9 @@ export default function Page() {
             <CashewCategoryBreakdown
               categories={activeCategoryBreakdown}
               currency={currency}
-              chartHeight={190}
-              maxItems={5}
+              chartHeight={145}
+              maxItems={4}
+              compact={true}
               pace={pace}
               showSubcategories={false}
               onSelectCategory={(catName, catObj, hex) =>
@@ -578,7 +615,7 @@ export default function Page() {
                 })
               }
               footerLink={
-                activeCategoryBreakdown.length > 5 ? (
+                activeCategoryBreakdown.length > 4 ? (
                   <Link
                     href="/dashboard/categories"
                     className="text-xs text-ink-subtle hover:text-ink-primary transition-colors text-center pt-1"
