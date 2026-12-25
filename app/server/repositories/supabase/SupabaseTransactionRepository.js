@@ -61,8 +61,11 @@ export class SupabaseTransactionRepository extends ITransactionRepository {
         if (searchLower) {
           const matchNote = tx.note.toLowerCase().includes(searchLower);
           const matchPayee = tx.payee.toLowerCase().includes(searchLower);
+          const matchSplitPerson = String(tx.split_person || tx.meta?.split_person || "")
+            .toLowerCase()
+            .includes(searchLower);
           const matchTag = tx.tags?.some((t) => t.toLowerCase().includes(searchLower));
-          if (!matchNote && !matchPayee && !matchTag) return false;
+          if (!matchNote && !matchPayee && !matchSplitPerson && !matchTag) return false;
         }
         if (cleanTag && !tx.tags?.some((t) => t.toLowerCase() === cleanTag)) return false;
         if (wallet && tx.wallet.name !== wallet && tx.toWallet?.name !== wallet) return false;

@@ -84,9 +84,20 @@ export class TransactionService {
         )
       : null;
 
-    const isSplit = Boolean(rawMeta.is_split ?? body.is_split ?? cleaned.isSplit);
-    const splitPerson = rawMeta.split_person ?? body.split_person ?? cleaned.splitPerson ?? null;
-    const splitType = rawMeta.split_type ?? body.split_type ?? cleaned.splitType ?? (type === "income" ? "settlement" : "lent");
+    const hasExplicitIsSplit =
+      rawMeta.is_split !== undefined || body.is_split !== undefined;
+    const isSplit = hasExplicitIsSplit
+      ? Boolean(rawMeta.is_split ?? body.is_split)
+      : Boolean(cleaned.isSplit);
+    const splitPerson = isSplit
+      ? rawMeta.split_person ?? body.split_person ?? cleaned.splitPerson ?? null
+      : null;
+    const splitType = isSplit
+      ? rawMeta.split_type ??
+        body.split_type ??
+        cleaned.splitType ??
+        (type === "income" ? "settlement" : "lent")
+      : null;
     const settled = Boolean(rawMeta.settled ?? body.settled ?? false);
     const isReversal = Boolean(rawMeta.is_reversal ?? body.is_reversal ?? cleaned.isReversal);
     const reversalRef = rawMeta.reversal_ref ?? body.reversal_ref ?? cleaned.reference ?? "";

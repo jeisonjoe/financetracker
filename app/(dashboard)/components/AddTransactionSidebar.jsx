@@ -65,6 +65,7 @@ export default function AddTransactionSidebar(props) {
   const [toWallet, setToWallet] = useState({});
   const [data, setData] = useState({
     amount: initialValues?.amount ? String(initialValues.amount) : "",
+    payee: initialValues?.payee || "",
     note: initialValues?.note || initialValues?.title || "",
     time: formatCurrentTime(),
     date: new Date(),
@@ -118,7 +119,13 @@ export default function AddTransactionSidebar(props) {
     if (transaction) {
       setData({
         amount: Number(transaction.amount) || "",
-        note: transaction.note || transaction.payee || "",
+        payee:
+          transaction.payee &&
+          transaction.payee !== "Unknown" &&
+          transaction.payee !== "Transfer"
+            ? transaction.payee
+            : "",
+        note: transaction.note || "",
         time: transaction.full_transaction?.time || formatCurrentTime(),
         date: transaction.original_date
           ? new Date(transaction.original_date)
@@ -178,6 +185,7 @@ export default function AddTransactionSidebar(props) {
     } else {
       setData({
         amount: initialValues?.amount ? String(initialValues.amount) : "",
+        payee: initialValues?.payee || "",
         note: initialValues?.note || initialValues?.title || "",
         time: formatCurrentTime(),
         date: initialValues?.date ? new Date(initialValues.date) : new Date(),
@@ -318,6 +326,7 @@ export default function AddTransactionSidebar(props) {
         ? new Date(data.date).toISOString()
         : new Date().toISOString(),
       transaction: {
+        ...(transaction?.full_transaction || {}),
         note: data.note || (isTransfer ? transferLabel : ""),
         time: data.time || formatCurrentTime(),
         category: isTransfer
@@ -336,7 +345,9 @@ export default function AddTransactionSidebar(props) {
           : {}),
         wallet,
         ...(isTransfer ? { to_wallet: toWallet } : {}),
-        payee: data.note || (isTransfer ? transferLabel : ""),
+        payee: isTransfer
+          ? transferLabel
+          : data.payee.trim() || data.note.trim() || "",
         is_split: isSplit,
         split_person: isSplit && splitPerson ? splitPerson.trim() : null,
         split_type: isSplit ? splitType : null,
@@ -355,13 +366,14 @@ export default function AddTransactionSidebar(props) {
         ? await updateTransaction.mutateAsync({ id: transaction.id, payload })
         : await createTransaction.mutateAsync(payload);
 
-      if (rememberRule && data.note?.trim() && (category.name || category.category)) {
+      const ruleKeyword = (data.payee || data.note || "").trim();
+      if (rememberRule && ruleKeyword && (category.name || category.category)) {
         try {
           await createRule.mutateAsync({
-            pattern: data.note.trim(),
+            pattern: ruleKeyword,
             category: category.name || category.category,
             subcategory: category.subcategory || null,
-            payee: data.note.trim(),
+            payee: ruleKeyword,
             tags,
           });
           toast.success("Saved merchant rule for future transactions");
@@ -460,6 +472,21 @@ export default function AddTransactionSidebar(props) {
           </div>
         </div>
 
+        {type !== "transfer" && (
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-normal text-ink-subtle pl-1">
+              Payee / Merchant
+            </label>
+            <input
+              type="text"
+              className="w-full text-sm px-4 py-3 bg-surface-elevated border border-line-subtle rounded-xl focus:outline-none focus:border-line-focus transition-colors text-ink-primary placeholder:text-ink-placeholder"
+              placeholder="e.g. Preenu S J, Swiggy, Amazon"
+              value={data.payee}
+              onChange={(e) => handleData("payee", e.target.value)}
+            />
+          </div>
+        )}
+
         <div className="flex flex-col gap-1.5">
           <label className="text-xs font-normal text-ink-subtle pl-1">
             Description
@@ -492,15 +519,17 @@ export default function AddTransactionSidebar(props) {
                   onChange={(e) => setSplitPerson(e.target.value)}
                   className="w-full text-xs px-3 py-2 bg-surface-elevated border border-line-subtle rounded-lg text-ink-primary placeholder:text-ink-placeholder focus:outline-none"
                 />
-                <select
+                <Dropdown
+                  ariaLabel="Friend split type"
+                  options={[
+                    { key: "lent", name: "They owe me (Lent)" },
+                    { key: "settlement", name: "Friend repaid me (Settled)" },
+                    { key: "borrowed", name: "I owe them (Borrowed)" },
+                  ]}
                   value={splitType}
-                  onChange={(e) => setSplitType(e.target.value)}
-                  className="w-full text-xs px-2.5 py-2 bg-surface-elevated border border-line-subtle rounded-lg text-ink-primary focus:outline-none"
-                >
-                  <option value="lent">They owe me (Lent)</option>
-                  <option value="settlement">Friend repaid me (Settled)</option>
-                  <option value="borrowed">I owe them (Borrowed)</option>
-                </select>
+                  onChange={(opt) => setSplitType(opt.key)}
+                  triggerClass="w-full flex items-center justify-between gap-2 text-xs px-3 py-2 bg-surface-elevated hover:bg-surface-hover border border-line-subtle rounded-lg text-ink-primary focus:outline-none cursor-pointer transition-colors"
+                />
               </div>
             )}
           </div>
@@ -823,11 +852,11 @@ export default function AddTransactionSidebar(props) {
         )}
 
         {/* Auto-categorization rule reminder */}
-        {data.note && category.name && (
+        {(data.payee || data.note) && category.name && (
           <Checkbox
             checked={rememberRule}
             onChange={setRememberRule}
-            label={`Always categorize future transactions for "${data.note}" as ${category.name}`}
+            label={`Always categorize future transactions for "${data.payee || data.note}" as ${category.name}`}
             size="sm"
             className="pl-1"
           />

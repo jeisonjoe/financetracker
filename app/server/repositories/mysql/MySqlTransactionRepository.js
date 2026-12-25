@@ -35,9 +35,9 @@ export class MySqlTransactionRepository extends ITransactionRepository {
     if (search && search.trim()) {
       const like = `%${search.trim().toLowerCase()}%`;
       conditions.push(
-        "(LOWER(JSON_UNQUOTE(JSON_EXTRACT(transaction, '$.note'))) LIKE ? OR LOWER(JSON_UNQUOTE(JSON_EXTRACT(transaction, '$.payee'))) LIKE ?)"
+        "(LOWER(JSON_UNQUOTE(JSON_EXTRACT(transaction, '$.note'))) LIKE ? OR LOWER(JSON_UNQUOTE(JSON_EXTRACT(transaction, '$.payee'))) LIKE ? OR LOWER(JSON_UNQUOTE(JSON_EXTRACT(transaction, '$.split_person'))) LIKE ?)"
       );
-      params.push(like, like);
+      params.push(like, like, like);
     }
 
     if (wallet && wallet.trim()) {
