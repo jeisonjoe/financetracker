@@ -21,9 +21,13 @@ import { TransactionQuickViewPane } from "@/app/(dashboard)/components/Aggregati
 import ActionModal from "@/app/components/ActionModal";
 import Modal from "@/app/components/Modal";
 import Dropdown from "@/app/components/Dropdown";
+import { SegmentedTabs, PageHeader } from "@/app/components/ui/WorkspacePrimitives";
 import LoadingAnim from "@/app/components/LoadingAnim";
 import RenderIcon from "@/app/components/RenderIcon";
-import { resolveCategoryColor } from "@/app/components/charts/AmChartsTheme";
+import {
+  isTransferCategoryName,
+  resolveCategoryHex,
+} from "@/app/utils/categoryVisuals";
 import CashewCategoryBreakdown from "@/app/components/charts/CashewCategoryBreakdown";
 import CategoryTrendLineChart from "@/app/components/charts/CategoryTrendLineChart";
 import SpendingTrendLineChart from "@/app/components/charts/SpendingTrendLineChart";
@@ -69,6 +73,7 @@ export default function CategoriesPage() {
   const [selectedCategoryName, setSelectedCategoryName] = useState(null);
   const [selectedSubcategoryName, setSelectedSubcategoryName] = useState(null);
   const [overviewGraphType, setOverviewGraphType] = useState("donut");
+  const [includeTransfers, setIncludeTransfers] = useState(false);
 
   const { data: categories = [], isLoading } = useCategoriesQuery();
   const { data: analytics } = useAnalytics(period);
@@ -147,14 +152,17 @@ export default function CategoriesPage() {
     [analytics?.categoryBreakdown]
   );
 
-  const subSpentMap = useMemo(() => {
-    const map = new Map();
+  const { subSpentMap, subCountMap } = useMemo(() => {
+    const spent = new Map();
+    const counts = new Map();
     for (const cat of analytics?.categoryBreakdown || []) {
       for (const sub of cat.subcategories || []) {
-        map.set(`${cat.name}:::${sub.name}`, sub.spent);
+        const key = `${cat.name}:::${sub.name}`;
+        spent.set(key, sub.spent || 0);
+        counts.set(key, sub.count || 0);
       }
     }
-    return map;
+    return { subSpentMap: spent, subCountMap: counts };
   }, [analytics?.categoryBreakdown]);
 
   // Group into parent categories and child subcategories
@@ -206,6 +214,22 @@ export default function CategoriesPage() {
 
   const breakdown = analytics?.categoryBreakdown || [];
 
+  const hasTransferSlice = useMemo(
+    () => breakdown.some((item) => isTransferCategoryName(item.name)),
+    [breakdown]
+  );
+
+  const chartBreakdown = useMemo(() => {
+    const filtered = includeTransfers
+      ? breakdown
+      : breakdown.filter((item) => !isTransferCategoryName(item.name));
+    const total = filtered.reduce((sum, item) => sum + (Number(item.spent) || 0), 0);
+    return filtered.map((item) => ({
+      ...item,
+      sharePercent: total > 0 ? Math.round(((Number(item.spent) || 0) / total) * 100) : 0,
+    }));
+  }, [breakdown, includeTransfers]);
+
   const toggleExpand = (parentId) => {
     setExpandedParents((prev) => {
       const next = new Set(prev);
@@ -237,75 +261,71 @@ export default function CategoriesPage() {
 
   return (
     <div className="flex flex-col gap-5 pb-8">
-      {/* Top Filter & Action Bar */}
-      <section className="bg-surface-elevated/50 rounded-2xl border border-line-subtle p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 animate-fade-up">
-        <div className="flex flex-wrap items-center gap-1.5 bg-surface border border-line-subtle p-1 rounded-full">
-          {TYPE_FILTERS.map((opt) => {
-            const active = typeFilter === opt.key;
-            return (
-              <button
-                key={opt.key}
-                type="button"
-                onClick={() => setTypeFilter(opt.key)}
-                className={`px-3 py-1.5 rounded-full text-xs cursor-pointer transition-colors ${
-                  active
-                    ? "bg-tint-active text-ink-primary font-medium"
-                    : "text-ink-subtle hover:text-ink-body"
-                }`}
-              >
-                {opt.label} ({typeCounts[opt.key]})
-              </button>
-            );
-          })}
-        </div>
+      <PageHeader
+        title="Categories"
+        subtitle="Organize icons, spending types, and subcategories"
+        actions={
+          <>
+            <Link
+              href="/dashboard/budgets"
+              className="ui-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
+            >
+              <BiSliderAlt size={14} />
+              <span>Monthly Budgets</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMergeOpen(true)}
+              className="ui-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <BiGitMerge size={14} />
+              <span>Merge</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => open(AddCategoryPane, { isSubcategory: false })}
+              className="ui-btn-primary px-3.5 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <BiPlus size={15} />
+              <span>New Category</span>
+            </button>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2.5 grow sm:grow-0">
-          <div className="flex items-center gap-2 bg-surface border border-line-subtle rounded-full px-3.5 py-2 grow sm:w-56">
-            <BiSearch className="text-ink-subtle shrink-0" size={15} />
-            <input
-              type="text"
-              placeholder="Search category or subcategory..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="bg-transparent text-xs sm:text-sm text-ink-primary placeholder:text-ink-placeholder focus:outline-none w-full"
-            />
-          </div>
+      {/* Filter & Search Bar */}
+      <section className="ui-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <SegmentedTabs
+          layoutId="category-type-tabs"
+          activeStyle="solid"
+          value={typeFilter}
+          onChange={setTypeFilter}
+          tabs={TYPE_FILTERS.map((opt) => ({
+            key: opt.key,
+            label: opt.label,
+            badge: typeCounts[opt.key],
+          }))}
+        />
 
-          <Link
-            href="/dashboard/budgets"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface hover:bg-surface-hover border border-line-subtle text-xs sm:text-sm text-ink-body transition-colors"
-          >
-            <BiSliderAlt size={15} />
-            <span>Monthly Budgets</span>
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => setMergeOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-surface hover:bg-surface-hover border border-line-subtle text-xs sm:text-sm text-ink-body transition-colors cursor-pointer"
-          >
-            <BiGitMerge size={15} />
-            <span>Merge Categories</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => open(AddCategoryPane, { isSubcategory: false })}
-            className="bg-cta hover:bg-cta-hover text-cta-ink inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium cursor-pointer transition-colors"
-          >
-            <BiPlus size={17} />
-            <span>New Category</span>
-          </button>
+        <div className="flex items-center gap-2 bg-surface border border-line-subtle rounded-xl px-3 py-1.5 grow sm:grow-0 sm:w-64">
+          <BiSearch className="text-ink-subtle shrink-0" size={15} />
+          <input
+            type="text"
+            placeholder="Search category or subcategory..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="bg-transparent text-xs text-ink-primary placeholder:text-ink-placeholder focus:outline-none w-full"
+          />
         </div>
       </section>
 
       {/* Main Content */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Category Library Column */}
-        <div className="lg:col-span-7 bg-surface-elevated/50 rounded-2xl border border-line-subtle p-5 flex flex-col gap-4">
+        <div className="lg:col-span-7 ui-card p-5 flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-normal text-ink-secondary">
-              Categories &amp; Subcategories
+            <h2 className="text-sm font-semibold text-ink-primary">
+              Categories &amp; subcategories
             </h2>
             <span className="text-xs text-ink-subtle tabular-nums">
               {filteredParents.length} categories shown
@@ -322,7 +342,7 @@ export default function CategoriesPage() {
                 const subs = subcategoriesByParentId.get(String(parent.id)) || [];
                 const spent = spentByName.get(parent.name) || 0;
                 const catMeta = breakdownByName.get(parent.name);
-                const hex = resolveCategoryColor(
+                const hex = resolveCategoryHex(
                   catMeta?.color || parent.color || parent.icon?.color,
                   idx
                 );
@@ -332,6 +352,8 @@ export default function CategoriesPage() {
                 const fillPct = hasLimit
                   ? Math.min(100, Math.round((spent / Number(parent.monthly_budget)) * 100))
                   : catMeta?.sharePercent || 0;
+                const txCount = catMeta?.count || 0;
+                const isUnusedEmpty = subs.length === 0 && spent === 0 && txCount === 0;
 
                 return (
                   <div
@@ -391,6 +413,31 @@ export default function CategoriesPage() {
                             <span>
                               {subs.length} {subs.length === 1 ? "subcategory" : "subcategories"}
                             </span>
+                            {txCount > 0 && (
+                              <>
+                                <span>·</span>
+                                <span className="tabular-nums">
+                                  {txCount} {txCount === 1 ? "tx" : "txns"}
+                                </span>
+                              </>
+                            )}
+                            {isUnusedEmpty && (
+                              <>
+                                <span>·</span>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setMergeSource(String(parent.id));
+                                    setMergeOpen(true);
+                                  }}
+                                  className="px-2 py-0.5 rounded-full text-[10px] bg-tint text-ink-faint hover:text-ink-primary hover:bg-tint-hover cursor-pointer transition-colors"
+                                  title="No subcategories or recent spend — merge or remove"
+                                >
+                                  Empty · Merge or Remove
+                                </button>
+                              </>
+                            )}
                             {hasLimit && (
                               <>
                                 <span>·</span>
@@ -400,11 +447,11 @@ export default function CategoriesPage() {
                                 <span
                                   className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
                                     spent > Number(parent.monthly_budget)
-                                      ? "bg-red-500/10 text-red-500"
+                                      ? "bg-red-10 text-red-100"
                                       : Math.round((spent / Number(parent.monthly_budget)) * 100) >
                                         Math.round((new Date().getDate() / 30) * 100) + 15
-                                      ? "bg-amber-500/10 text-amber-500"
-                                      : "bg-emerald-500/10 text-emerald-500"
+                                      ? "bg-amber-10 text-amber-100"
+                                      : "bg-green-10 text-green-100"
                                   }`}
                                 >
                                   {spent > Number(parent.monthly_budget)
@@ -435,8 +482,8 @@ export default function CategoriesPage() {
                         </div>
                       </div>
 
-                      {/* Compact Parent Actions */}
-                      <div className="flex items-center gap-0.5 shrink-0">
+                      {/* Row Actions */}
+                      <div className="flex items-center gap-1.5 shrink-0 pl-1">
                         <button
                           type="button"
                           onClick={() =>
@@ -445,36 +492,36 @@ export default function CategoriesPage() {
                               isSubcategory: true,
                             })
                           }
-                          className="p-1.5 text-ink-subtle hover:text-ink-primary hover:bg-tint rounded-full transition-colors cursor-pointer opacity-75 group-hover/card:opacity-100"
+                          className="p-2 text-ink-muted hover:text-ink-primary hover:bg-tint-hover rounded-full transition-colors cursor-pointer opacity-80 group-hover/card:opacity-100"
                           title={`Add subcategory under ${parent.name}`}
                         >
-                          <BiPlus size={15} />
+                          <BiPlus size={16} />
                         </button>
                         <button
                           type="button"
                           onClick={() => open(AddCategoryPane, { category: parent })}
-                          className="p-1.5 text-ink-subtle hover:text-ink-primary hover:bg-tint rounded-full transition-colors cursor-pointer opacity-75 group-hover/card:opacity-100"
+                          className="p-2 text-ink-muted hover:text-ink-primary hover:bg-tint-hover rounded-full transition-colors cursor-pointer opacity-80 group-hover/card:opacity-100"
                           title={`Edit ${parent.name}`}
                         >
-                          <BiEdit size={15} />
+                          <BiEdit size={16} />
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(parent)}
-                          className="p-1.5 text-ink-subtle hover:text-red-500 hover:bg-tint rounded-full transition-colors cursor-pointer opacity-75 group-hover/card:opacity-100"
+                          className="p-2 text-red-100/60 hover:text-red-100 hover:bg-red-10 rounded-full transition-colors cursor-pointer opacity-40 group-hover/card:opacity-100"
                           title={`Delete ${parent.name}`}
                         >
-                          <BiTrash size={15} />
+                          <BiTrash size={16} />
                         </button>
                         {subs.length > 0 && (
                           <button
                             type="button"
                             onClick={() => toggleExpand(parent.id)}
-                            className="p-1.5 text-ink-subtle hover:text-ink-primary hover:bg-tint rounded-full transition-colors cursor-pointer"
+                            className="p-2 text-ink-muted hover:text-ink-primary hover:bg-tint-hover rounded-full transition-colors cursor-pointer"
                             title={isExpanded ? "Collapse subcategories" : "Expand subcategories"}
                           >
                             <BiChevronDown
-                              size={17}
+                              size={18}
                               className={`transition-transform duration-200 ${
                                 isExpanded ? "rotate-180" : ""
                               }`}
@@ -489,8 +536,9 @@ export default function CategoriesPage() {
                       <div className="px-4 pb-3.5 pt-1 border-t border-line-faint bg-surface-elevated/30">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                           {subs.map((sub) => {
-                            const subSpent =
-                              subSpentMap.get(`${parent.name}:::${sub.name}`) || 0;
+                            const subKey = `${parent.name}:::${sub.name}`;
+                            const subSpent = subSpentMap.get(subKey) || 0;
+                            const subCount = subCountMap.get(subKey) || 0;
                             const subBudget = Number(sub.monthly_budget) || 0;
                             const isSubSelected =
                               isSelected && selectedSubcategoryName === sub.name;
@@ -518,41 +566,41 @@ export default function CategoriesPage() {
                                     <span className="text-xs font-medium text-ink-primary truncate">
                                       {sub.name}
                                     </span>
-                                    <div className="flex items-center gap-1.5 text-xs text-ink-muted">
+                                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink-muted tabular-nums">
+                                      <span>
+                                        {subCount} {subCount === 1 ? "tx" : "txns"}
+                                      </span>
+                                      <span>·</span>
+                                      <span className={subSpent > 0 ? "text-ink-body" : "text-ink-faint"}>
+                                        {cFormat(subSpent, { currency, decimals: 0 })}
+                                      </span>
                                       {subBudget > 0 && (
-                                        <span className="tabular-nums">
-                                          Cap {cFormat(subBudget, { currency })}
-                                        </span>
-                                      )}
-                                      {subSpent > 0 && (
-                                        <span className="tabular-nums text-ink-body">
-                                          Spent {cFormat(subSpent, { currency })}
-                                        </span>
-                                      )}
-                                      {subBudget > 0 && (
-                                        <span
-                                          className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
-                                            subSpent > subBudget
-                                              ? "bg-red-500/10 text-red-700"
-                                              : Math.round((subSpent / subBudget) * 100) >
-                                                Math.round((new Date().getDate() / 30) * 100) + 15
-                                              ? "bg-amber-500/10 text-amber-700"
-                                              : "bg-emerald-500/10 text-emerald-700"
-                                          }`}
-                                        >
-                                          {subSpent > subBudget
-                                            ? "Exceeded"
-                                            : `${Math.round((subSpent / subBudget) * 100)}%`}
-                                        </span>
-                                      )}
-                                      {subBudget === 0 && subSpent === 0 && (
-                                        <span className="text-ink-subtle">No limit</span>
+                                        <>
+                                          <span>·</span>
+                                          <span>
+                                            Cap {cFormat(subBudget, { currency, decimals: 0 })}
+                                          </span>
+                                          <span
+                                            className={`px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
+                                              subSpent > subBudget
+                                                ? "bg-red-10 text-red-100"
+                                                : Math.round((subSpent / subBudget) * 100) >
+                                                  Math.round((new Date().getDate() / 30) * 100) + 15
+                                                ? "bg-amber-10 text-amber-100"
+                                                : "bg-green-10 text-green-100"
+                                            }`}
+                                          >
+                                            {subSpent > subBudget
+                                              ? "Exceeded"
+                                              : `${Math.round((subSpent / subBudget) * 100)}%`}
+                                          </span>
+                                        </>
                                       )}
                                     </div>
                                   </div>
                                 </div>
 
-                                <div className="flex items-center gap-0.5 shrink-0 opacity-80 group-hover/sub:opacity-100 transition-opacity">
+                                <div className="flex items-center gap-1 shrink-0 opacity-75 group-hover/sub:opacity-100 transition-opacity">
                                   <button
                                     type="button"
                                     onClick={() =>
@@ -561,7 +609,7 @@ export default function CategoriesPage() {
                                         isSubcategory: true,
                                       })
                                     }
-                                    className="p-1 text-ink-subtle hover:text-ink-primary hover:bg-tint rounded-full transition-colors cursor-pointer"
+                                    className="p-1.5 text-ink-muted hover:text-ink-primary hover:bg-tint-hover rounded-full transition-colors cursor-pointer"
                                     title={`Edit ${sub.name}`}
                                   >
                                     <BiEdit size={14} />
@@ -569,7 +617,7 @@ export default function CategoriesPage() {
                                   <button
                                     type="button"
                                     onClick={() => setDeleteTarget(sub)}
-                                    className="p-1 text-ink-subtle hover:text-red-100 hover:bg-tint rounded-full transition-colors cursor-pointer"
+                                    className="p-1.5 text-red-100/60 hover:text-red-100 hover:bg-red-10 rounded-full transition-colors cursor-pointer"
                                     title={`Delete ${sub.name}`}
                                   >
                                     <BiTrash size={14} />
@@ -589,7 +637,7 @@ export default function CategoriesPage() {
         </div>
 
         {/* Right Column: Dynamic Master-Detail (Category Transactions Inspector OR Spending Share) */}
-        <div className="lg:col-span-5 bg-surface-elevated/50 rounded-2xl border border-line-subtle p-5 flex flex-col gap-4 sticky top-6">
+        <div className="lg:col-span-5 bg-surface-elevated/50 rounded-2xl border border-line-subtle p-5 flex flex-col gap-4 lg:sticky lg:top-6 self-start max-h-[calc(100vh-3rem)] overflow-y-auto scrollbar-minimal">
           {selectedCategoryName ? (
             /* Selected Category Inspector */
             <div className="flex flex-col gap-4">
@@ -768,7 +816,7 @@ export default function CategoriesPage() {
                           <div className="flex items-center gap-2 shrink-0">
                             <span
                               className={`text-xs sm:text-sm font-medium tabular-nums ${
-                                isExpense ? "text-ink-primary" : "text-emerald-500"
+                                isExpense ? "text-ink-primary" : "text-green-100"
                               }`}
                             >
                               {isExpense ? "-" : "+"}
@@ -811,46 +859,66 @@ export default function CategoriesPage() {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1 bg-surface p-0.5 rounded-full border border-line-subtle text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setOverviewGraphType("donut")}
-                    className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
-                      overviewGraphType === "donut"
-                        ? "bg-tint-active text-ink-primary font-medium"
-                        : "text-ink-muted hover:text-ink-secondary"
-                    }`}
-                  >
-                    Share
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setOverviewGraphType("line")}
-                    className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
-                      overviewGraphType === "line"
-                        ? "bg-tint-active text-ink-primary font-medium"
-                        : "text-ink-muted hover:text-ink-secondary"
-                    }`}
-                  >
-                    Trend Line
-                  </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {hasTransferSlice && (
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={includeTransfers}
+                      onClick={() => setIncludeTransfers((prev) => !prev)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] border inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                        includeTransfers
+                          ? "bg-tint-active border-line-strong text-ink-primary font-medium"
+                          : "bg-surface border-line-subtle text-ink-subtle hover:text-ink-primary"
+                      }`}
+                    >
+                      <span>Include Transfers</span>
+                    </button>
+                  )}
+
+                  <div className="flex items-center gap-1 bg-surface p-0.5 rounded-full border border-line-subtle text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setOverviewGraphType("donut")}
+                      className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
+                        overviewGraphType === "donut"
+                          ? "bg-tint-active text-ink-primary font-medium"
+                          : "text-ink-muted hover:text-ink-secondary"
+                      }`}
+                    >
+                      Share
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOverviewGraphType("line")}
+                      className={`px-2.5 py-1 rounded-full transition-colors cursor-pointer ${
+                        overviewGraphType === "line"
+                          ? "bg-tint-active text-ink-primary font-medium"
+                          : "text-ink-muted hover:text-ink-secondary"
+                      }`}
+                    >
+                      Trend Line
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              {breakdown.length === 0 ? (
+              {chartBreakdown.length === 0 ? (
                 <div className="py-6 text-center flex flex-col gap-1">
                   <span className="text-sm text-ink-subtle">
                     No spending recorded in this period
                   </span>
                   <span className="text-xs text-ink-faint">
-                    Category shares will appear as you record expenses.
+                    {hasTransferSlice && !includeTransfers
+                      ? "Only transfers were found. Toggle Include Transfers to view them."
+                      : "Category shares will appear as you record expenses."}
                   </span>
                 </div>
               ) : (
                 <div className="flex flex-col gap-4">
                   {overviewGraphType === "donut" ? (
                     <CashewCategoryBreakdown
-                      categories={breakdown}
+                      categories={chartBreakdown}
                       currency={currency}
                       chartHeight={270}
                       pace={analytics?.pace || null}
@@ -871,7 +939,7 @@ export default function CategoriesPage() {
                         />
                       </div>
                       <CashewCategoryBreakdown
-                        categories={breakdown}
+                        categories={chartBreakdown}
                         currency={currency}
                         showChart={false}
                         pace={analytics?.pace || null}
