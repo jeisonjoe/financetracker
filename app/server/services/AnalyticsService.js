@@ -580,6 +580,7 @@ export class AnalyticsService {
     }
 
     const dailyMap = new Map();
+    const dailyMerchantMap = new Map();
     const trendKeys = [];
     for (let i = trendDays - 1; i >= 0; i -= 1) {
       const d = new Date(trendEndDate);
@@ -589,7 +590,7 @@ export class AnalyticsService {
       ).padStart(2, "0")}`;
       const label = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
       trendKeys.push(key);
-      dailyMap.set(key, { date: key, label, income: 0, expense: 0 });
+      dailyMap.set(key, { date: key, label, income: 0, expense: 0, topMerchant: null });
     }
     for (const tx of periodTransactions) {
       if (tx.type === "transfer" || this.isExcluded(tx)) continue;
@@ -600,7 +601,22 @@ export class AnalyticsService {
       const bucket = dailyMap.get(key);
       if (!bucket) continue;
       if (tx.type === "income") bucket.income += tx.amount;
-      else bucket.expense += tx.amount;
+      else {
+        bucket.expense += tx.amount;
+        const rawPayee = tx.payee || tx.meta?.payee || tx.transaction?.payee || tx.note || "";
+        const payee = rawPayee ? MerchantRuleService.titleCase(String(rawPayee).slice(0, 32)) : "";
+        if (payee && payee !== "Unknown" && payee !== "Transfer") {
+          if (!dailyMerchantMap.has(key)) dailyMerchantMap.set(key, new Map());
+          const mMap = dailyMerchantMap.get(key);
+          mMap.set(payee, (mMap.get(payee) || 0) + tx.amount);
+        }
+      }
+    }
+    for (const [key, mMap] of dailyMerchantMap.entries()) {
+      const top = Array.from(mMap.entries()).sort((a, b) => b[1] - a[1])[0];
+      if (top && dailyMap.has(key)) {
+        dailyMap.get(key).topMerchant = top[0];
+      }
     }
     const dailyTrend = trendKeys.map((k) => dailyMap.get(k));
 
@@ -748,7 +764,9 @@ export class AnalyticsService {
 
     const categoryTotals = new Map();
     const categoryCounts = new Map();
+    const categoryMerchantTotals = new Map();
     const subcategoryTotals = new Map();
+    const subcategoryCounts = new Map();
     let totalExpense = 0;
 
     for (const tx of periodTransactions) {
@@ -779,6 +797,7 @@ export class AnalyticsService {
           if (subName) {
             const key = `${catName}:::${subName}`;
             subcategoryTotals.set(key, (subcategoryTotals.get(key) || 0) + splitAmount);
+            subcategoryCounts.set(key, (subcategoryCounts.get(key) || 0) + 1);
           }
         }
       } else {
@@ -793,9 +812,18 @@ export class AnalyticsService {
         categoryCounts.set(catName, (categoryCounts.get(catName) || 0) + 1);
         totalExpense += tx.amount;
 
+        const rawPayee = tx.payee || tx.meta?.payee || tx.transaction?.payee || tx.note || "";
+        const payee = rawPayee ? MerchantRuleService.titleCase(String(rawPayee).slice(0, 32)) : "";
+        if (payee && payee !== "Unknown" && payee !== "Transfer") {
+          if (!categoryMerchantTotals.has(catName)) categoryMerchantTotals.set(catName, new Map());
+          const cmMap = categoryMerchantTotals.get(catName);
+          cmMap.set(payee, (cmMap.get(payee) || 0) + tx.amount);
+        }
+
         if (subName) {
           const key = `${catName}:::${subName}`;
           subcategoryTotals.set(key, (subcategoryTotals.get(key) || 0) + tx.amount);
+          subcategoryCounts.set(key, (subcategoryCounts.get(key) || 0) + 1);
         }
       }
     }
@@ -829,13 +857,16 @@ export class AnalyticsService {
 
         // 1. Registered subcategories
         for (const sub of registeredSubs) {
-          const subSpent = subcategoryTotals.get(`${name}:::${sub.name}`) || 0;
+          const subKey = `${name}:::${sub.name}`;
+          const subSpent = subcategoryTotals.get(subKey) || 0;
+          const subCount = subcategoryCounts.get(subKey) || 0;
           const subBudget = sub.monthlyBudget || 0;
           const subBudgetPct = subBudget > 0 ? Math.min(100, Math.round((subSpent / subBudget) * 100)) : (spent > 0 ? Math.round((subSpent / spent) * 100) : 0);
           subMap.set(sub.name, {
             id: sub.id,
             name: sub.name,
             spent: subSpent,
+            count: subCount,
             budget: subBudget,
             budgetPercent: subBudgetPct,
             overBudget: subBudget > 0 && subSpent > subBudget,
@@ -850,6 +881,7 @@ export class AnalyticsService {
               id: subName,
               name: subName,
               spent: subSpent,
+              count: subcategoryCounts.get(key) || 0,
               budget: 0,
               budgetPercent: spent > 0 ? Math.round((subSpent / spent) * 100) : 0,
               overBudget: false,
@@ -858,12 +890,17 @@ export class AnalyticsService {
         }
 
         const subcategories = Array.from(subMap.values()).sort((a, b) => b.spent - a.spent);
+        const catMerchants = categoryMerchantTotals.get(name);
+        const topCatMerchant = catMerchants
+          ? Array.from(catMerchants.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] || null
+          : null;
 
         return {
           id: parent?.id || name,
           name,
           spent,
           count: categoryCounts.get(name) || 0,
+          topMerchant: topCatMerchant,
           budget,
           effectiveBudget,
           carryover,

@@ -164,11 +164,11 @@ export default function DebtsBarChart({
     <div className="w-full flex flex-col gap-2">
       <div className="flex items-center gap-3 text-xs text-ink-subtle px-1">
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-sm bg-emerald-400 shrink-0" />
+          <span className="w-2.5 h-2.5 rounded-sm bg-green-100 shrink-0" />
           <span>Owes You (Asset)</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-sm bg-red-400 shrink-0" />
+          <span className="w-2.5 h-2.5 rounded-sm bg-red-100 shrink-0" />
           <span>You Owe (Debt)</span>
         </div>
       </div>

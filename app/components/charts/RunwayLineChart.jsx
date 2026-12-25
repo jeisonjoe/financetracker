@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as am5 from "@amcharts/amcharts5";
 import * as am5xy from "@amcharts/amcharts5/xy";
 import { cFormat } from "@/app/utils/currencyFormat";
-import { AM_COLORS, createAmChartsRoot, createAmTooltip } from "./AmChartsTheme";
+import { AM_COLORS, createAmChartsRoot, createAmTooltip, isLightThemeActive } from "./AmChartsTheme";
 
 export default function RunwayLineChart({
   dailyTrend = [],
@@ -155,9 +155,10 @@ export default function RunwayLineChart({
       });
     });
 
+    const light = isLightThemeActive();
     actualSeries.get("tooltip").label.set(
       "text",
-      "[#a1a1aa]{categoryX} Actual Spend:[/] [#d4d4d8]{valueY.formatNumber('#,###')} " + currency + "[/]"
+      `[${light ? "#4b5563" : "#a1a1aa"}]{categoryX} Actual Spend:[/] [${light ? "#111827" : "#d4d4d8"}]{valueY.formatNumber('#,###')} ` + currency + "[/]"
     );
 
     actualSeries.data.setAll(chartData);

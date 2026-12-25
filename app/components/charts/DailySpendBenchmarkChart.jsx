@@ -188,11 +188,11 @@ export default function DailySpendBenchmarkChart({
       <div className="flex items-center justify-between text-xs text-ink-subtle px-1">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-sm bg-sky-400 shrink-0" />
+            <span className="w-2.5 h-2.5 rounded-sm bg-info-100 shrink-0" />
             <span>Within Limit</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-sm bg-red-400 shrink-0" />
+            <span className="w-2.5 h-2.5 rounded-sm bg-red-100 shrink-0" />
             <span>Over Limit</span>
           </div>
           {dailyAllowance > 0 && (

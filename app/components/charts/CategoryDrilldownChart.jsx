@@ -83,6 +83,7 @@ export default function CategoryDrilldownChart({
         name: c.name,
         icon: c.icon || null,
         spent: c.spent || 0,
+        topMerchant: c.topMerchant || null,
         hex,
         color: am5.color(hex),
         hasSubcategories: Array.isArray(c.subcategories) && c.subcategories.length > 0,
@@ -159,13 +160,19 @@ export default function CategoryDrilldownChart({
     const data = displayItems.map((item) => ({
       name: item.name,
       spent: item.spent,
+      topMerchantLine: item.topMerchant ? `\nTop: ${item.topMerchant}` : "",
       sliceSettings: {
         fill: item.color,
       },
     }));
 
     // Tooltip format
-    series.slices.template.set("tooltipText", "[#a1a1aa]{category}:[/] [#e6e6ea]{value.formatNumber('#,###')} " + currency + "[/] [#c8c8cf]({valuePercentTotal.formatNumber('0.0')}%) [/]");
+    series.slices.template.set(
+      "tooltipText",
+      "[#a1a1aa]{category}[/]\n[#e6e6ea]{value.formatNumber('#,###')} " +
+        currency +
+        "[/] [#c8c8cf]({valuePercentTotal.formatNumber('0.0')}%)[/][#a1a1aa]{topMerchantLine}[/]"
+    );
 
     // Click slice to drilldown
     series.slices.template.events.on("click", (ev) => {

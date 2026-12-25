@@ -248,15 +248,15 @@ export default function BudgetComparisonChart({
           <span>Budget Cap</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 shrink-0" />
+          <span className="w-2.5 h-2.5 rounded-sm bg-green-100 shrink-0" />
           <span>Within Cap</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-sm bg-amber-500 shrink-0" />
+          <span className="w-2.5 h-2.5 rounded-sm bg-amber-100 shrink-0" />
           <span>80%+</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-sm bg-red-500 shrink-0" />
+          <span className="w-2.5 h-2.5 rounded-sm bg-red-100 shrink-0" />
           <span>Over</span>
         </div>
       </div>

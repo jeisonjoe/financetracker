@@ -37,20 +37,49 @@ export default function CashewCategoryBreakdown({
   );
 
   return (
-    <div className={`flex flex-col ${compact ? "gap-2.5" : "gap-4"}`}>
+    <div
+      className={
+        compact
+          ? "grid grid-cols-1 sm:grid-cols-12 gap-4 items-center flex-1"
+          : "flex flex-col gap-4"
+      }
+    >
       {showChart && (
-        <CategoryDrilldownChart
-          categories={categories}
-          currency={currency}
-          height={chartHeight}
-          highlightedName={hoveredName}
-          onHoverCategory={setHoveredName}
-          showPills={false}
-          showSegmentedBar={!compact}
-        />
+        <div
+          className={
+            compact
+              ? "sm:col-span-5 flex flex-col items-center justify-center gap-2"
+              : ""
+          }
+        >
+          <CategoryDrilldownChart
+            categories={categories}
+            currency={currency}
+            height={chartHeight}
+            highlightedName={hoveredName}
+            onHoverCategory={setHoveredName}
+            showPills={false}
+            showSegmentedBar={!compact}
+          />
+          {compact && categories[0] && (
+            <p className="text-[11px] text-ink-subtle text-center leading-snug px-2">
+              {categories.length} active ·{" "}
+              <span className="text-ink-secondary font-medium">
+                {categories[0].name}
+              </span>{" "}
+              leads ({categories[0].sharePercent}%)
+            </p>
+          )}
+        </div>
       )}
 
-      <div className={`flex flex-col ${compact ? "gap-1" : "gap-2"}`}>
+      <div
+        className={`flex flex-col ${
+          compact
+            ? `${showChart ? "sm:col-span-7" : "sm:col-span-12"} divide-y divide-line-faint`
+            : "gap-2"
+        }`}
+      >
         {visibleCategories.map((cat, idx) => {
           const hex = resolveCategoryColor(cat.color, idx);
           const hasBudget = (cat.budget || 0) > 0;
@@ -94,12 +123,12 @@ export default function CashewCategoryBreakdown({
                         {cat.name}
                       </span>
                       {cat.overBudget && (
-                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-red-500/10 text-red-500 shrink-0">
+                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-red-10 text-red-100 shrink-0">
                           Over budget
                         </span>
                       )}
                       {isPacingFast && (
-                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-500 shrink-0">
+                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-amber-10 text-amber-100 shrink-0">
                           Pacing fast
                         </span>
                       )}

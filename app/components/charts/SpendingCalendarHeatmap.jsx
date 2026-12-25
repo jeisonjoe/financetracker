@@ -57,12 +57,12 @@ export default function SpendingCalendarHeatmap({
     const threshold = dailyAllowance > 0 ? dailyAllowance : maxExpense > 0 ? maxExpense * 0.5 : 1000;
 
     if (expense > threshold * 1.2) {
-      return "bg-red-50 text-red-900 border-red-200 hover:border-red-400";
+      return "bg-red-10 text-red-100 border-red-100/20 hover:border-red-100/50";
     }
     if (expense > threshold * 0.7) {
-      return "bg-amber-50 text-amber-900 border-amber-200 hover:border-amber-400";
+      return "bg-amber-10 text-amber-100 border-amber-100/20 hover:border-amber-100/50";
     }
-    return "bg-emerald-50 text-emerald-900 border-emerald-200 hover:border-emerald-400";
+    return "bg-green-10 text-green-100 border-green-100/20 hover:border-green-100/50";
   };
 
   if (!calendarHeatmap || calendarHeatmap.length === 0) {
@@ -85,16 +85,16 @@ export default function SpendingCalendarHeatmap({
               <span className="text-ink-subtle">None</span>
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="w-3 h-3 rounded bg-emerald-50 border border-emerald-200" />
-              <span className="text-emerald-800">Light</span>
+              <span className="w-3 h-3 rounded bg-green-10 border border-green-100/25" />
+              <span className="text-green-100">Light</span>
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="w-3 h-3 rounded bg-amber-50 border border-amber-200" />
-              <span className="text-amber-800">Moderate</span>
+              <span className="w-3 h-3 rounded bg-amber-10 border border-amber-100/25" />
+              <span className="text-amber-100">Moderate</span>
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="w-3 h-3 rounded bg-red-50 border border-red-200" />
-              <span className="text-red-800">Heavy</span>
+              <span className="w-3 h-3 rounded bg-red-10 border border-red-100/25" />
+              <span className="text-red-100">Heavy</span>
             </span>
           </div>
         </div>
@@ -120,8 +120,8 @@ export default function SpendingCalendarHeatmap({
             <span>Wed</span>
             <span>Thu</span>
             <span>Fri</span>
-            <span className="text-amber-700">Sat</span>
-            <span className="text-amber-700">Sun</span>
+            <span className="text-amber-100">Sat</span>
+            <span className="text-amber-100">Sun</span>
           </div>
 
           {/* Grid Rows */}
