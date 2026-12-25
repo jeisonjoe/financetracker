@@ -501,7 +501,7 @@ export class PlanningService {
       totalMonthlyContribution -
       plan.reserve_buffer;
 
-    // Classify category budgets into needs/wants based on user's bucket map (defaults to wants unless Bills/Groceries/Health)
+    // Classify category budgets & actual spending into needs/wants based on user's bucket map
     const defaultNeedsNames = new Set([
       "Bills & Utilities",
       "Groceries",
@@ -522,21 +522,45 @@ export class PlanningService {
       else if (bucket === "wants") categoryWantsBudget += budget;
     }
 
+    let actualNeedsSpent = 0;
+    let actualWantsSpent = 0;
+    for (const tx of monthTransactions) {
+      if (tx.type !== "expense") continue;
+      const meta = tx.meta || tx.transaction || {};
+      if (meta.exclude_from_totals) continue;
+      const catName =
+        typeof tx.category === "string"
+          ? tx.category
+          : tx.category?.name || meta.category?.name || "Uncategorized";
+      const bucket =
+        plan.category_buckets?.[catName] ||
+        (defaultNeedsNames.has(catName) ? "needs" : "wants");
+      if (bucket === "needs") actualNeedsSpent += tx.amount;
+      else actualWantsSpent += tx.amount;
+    }
+    const actualSavingsThisMonth = Math.max(
+      0,
+      actualIncomeThisMonth - actualExpenseThisMonth
+    );
+
     const allocationBuckets = {
       needs: {
         targetPercent: plan.needs_percent,
         targetAmount: Math.round((plannedIncome * plan.needs_percent) / 100),
         plannedAmount: committedMonthlyBills + categoryNeedsBudget,
+        actualAmount: Math.round(actualNeedsSpent),
       },
       wants: {
         targetPercent: plan.wants_percent,
         targetAmount: Math.round((plannedIncome * plan.wants_percent) / 100),
         plannedAmount: categoryWantsBudget,
+        actualAmount: Math.round(actualWantsSpent),
       },
       savings: {
         targetPercent: plan.savings_percent,
         targetAmount: Math.round((plannedIncome * plan.savings_percent) / 100),
         plannedAmount: totalMonthlyContribution + plan.reserve_buffer,
+        actualAmount: Math.round(actualSavingsThisMonth),
       },
     };
 

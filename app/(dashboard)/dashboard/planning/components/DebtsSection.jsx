@@ -1,16 +1,22 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import {
   BiCheckCircle,
+  BiCoinStack,
   BiCopy,
   BiHistory,
   BiPlus,
   BiSearch,
   BiTimeFive,
+  BiTrendingDown,
   BiUser,
   BiUserCheck,
+  BiWallet,
 } from "react-icons/bi";
+import { KpiCard } from "@/app/components/ui/WorkspacePrimitives";
+import { STAGGER_CONTAINER } from "@/app/utils/motion";
 import { toast } from "sonner";
 import { cFormat } from "@/app/utils/currencyFormat";
 import {
@@ -190,83 +196,74 @@ export default function DebtsSection({ planning, currency }) {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       {/* KPI Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-surface-elevated/50 p-5 rounded-2xl border border-line-subtle flex flex-col justify-between">
-          <span className="text-xs text-ink-subtle">Net Balance</span>
-          <div className="mt-2">
-            <span
-              className={`text-2xl font-light tabular-nums ${
-                debts.netBalance > 0
-                  ? "text-green-100 font-normal"
-                  : debts.netBalance < 0
-                  ? "text-red-100 font-normal"
-                  : "text-ink-primary"
-              }`}
-            >
-              {debts.netBalance >= 0 ? "+" : ""}
-              {cFormat(debts.netBalance, { currency })}
-            </span>
-            <p className="text-xs text-ink-subtle mt-0.5">
-              {debts.netBalance > 0
-                ? "Others owe you in net"
-                : debts.netBalance < 0
-                ? "You owe others in net"
-                : "All peer loans settled"}
-            </p>
-          </div>
-        </div>
+      <motion.div
+        variants={STAGGER_CONTAINER}
+        initial="hidden"
+        animate="visible"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"
+      >
+        <KpiCard
+          label="Net balance"
+          value={`${debts.netBalance >= 0 ? "+" : ""}${cFormat(debts.netBalance, { currency, decimals: 0 })}`}
+          meta={
+            debts.netBalance > 0
+              ? "Others owe you in net"
+              : debts.netBalance < 0
+              ? "You owe others in net"
+              : "All peer loans settled"
+          }
+          icon={BiWallet}
+          tone={debts.netBalance > 0 ? "green" : debts.netBalance < 0 ? "red" : "neutral"}
+          valueClassName={
+            debts.netBalance > 0
+              ? "text-green-100"
+              : debts.netBalance < 0
+              ? "text-red-100"
+              : ""
+          }
+        />
+        <KpiCard
+          label="Total lent"
+          value={`+${cFormat(debts.totalLent, { currency, decimals: 0 })}`}
+          meta="Receivable from contacts"
+          icon={BiCoinStack}
+          tone="green"
+          valueClassName="text-green-100"
+        />
+        <KpiCard
+          label="Total borrowed"
+          value={`-${cFormat(debts.totalBorrowed, { currency, decimals: 0 })}`}
+          meta="Payable to contacts"
+          icon={BiTrendingDown}
+          tone="red"
+          valueClassName="text-red-100"
+        />
+        <KpiCard
+          label="Open debt items"
+          value={String(debts.openDebtsCount)}
+          meta={`${debts.contacts.length} contacts tracked`}
+          icon={BiUserCheck}
+          tone="neutral"
+        />
+      </motion.div>
 
-        <div className="bg-surface-elevated/50 p-5 rounded-2xl border border-line-subtle flex flex-col justify-between">
-          <span className="text-xs text-ink-subtle">Total Lent (Receivable)</span>
-          <div className="mt-2">
-            <span className="text-2xl font-light text-green-100 tabular-nums">
-              +{cFormat(debts.totalLent, { currency })}
-            </span>
-            <p className="text-xs text-ink-subtle mt-0.5">
-              Money you gave to friends / family
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-surface-elevated/50 p-5 rounded-2xl border border-line-subtle flex flex-col justify-between">
-          <span className="text-xs text-ink-subtle">Total Borrowed (Payable)</span>
-          <div className="mt-2">
-            <span className="text-2xl font-light text-red-100 tabular-nums">
-              -{cFormat(debts.totalBorrowed, { currency })}
-            </span>
-            <p className="text-xs text-ink-subtle mt-0.5">
-              Money you received and owe back
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-surface-elevated/50 p-5 rounded-2xl border border-line-subtle flex flex-col justify-between">
-          <span className="text-xs text-ink-subtle">Open Debt Items</span>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-light text-ink-primary tabular-nums">
-              {debts.openDebtsCount}
-            </span>
-            <button
-              type="button"
-              onClick={handleAddNewDebt}
-              className="px-3 py-1 bg-cta text-cta-ink rounded-full text-xs font-medium flex items-center gap-1 hover:bg-cta-hover cursor-pointer transition-all"
-            >
-              <BiPlus size={14} />
-              Add Loan/Split
-            </button>
-          </div>
-          <p className="text-xs text-ink-subtle mt-0.5">
-            Active balances pending settlement
-          </p>
-        </div>
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={handleAddNewDebt}
+          className="ui-btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+        >
+          <BiPlus size={15} />
+          <span>Add Loan / Split</span>
+        </button>
       </div>
 
       {/* Main Grid: Contacts List & History Timeline */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left Column: Contacts Ledger */}
-        <div className="lg:col-span-7 bg-surface-elevated/50 rounded-2xl border border-line-subtle p-5 flex flex-col gap-4">
+        <div className="lg:col-span-7 ui-card p-5 flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-medium text-ink-primary">

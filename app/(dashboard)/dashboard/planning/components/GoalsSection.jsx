@@ -1,7 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import { BiEdit, BiMinus, BiPause, BiPlay, BiPlus, BiTrash } from "react-icons/bi";
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import {
+  BiCalendarCheck,
+  BiCoinStack,
+  BiEdit,
+  BiMinus,
+  BiPause,
+  BiPlay,
+  BiPlus,
+  BiTargetLock,
+  BiTrash,
+} from "react-icons/bi";
+import { KpiCard } from "@/app/components/ui/WorkspacePrimitives";
+import { STAGGER_CONTAINER } from "@/app/utils/motion";
 import { toast } from "sonner";
 import { cFormat, getCurrencySymbol } from "@/app/utils/currencyFormat";
 import { usePlanningMutations } from "@/app/hooks/useFinanceData";
@@ -40,7 +53,12 @@ const PRIORITY_OPTIONS = [
 
 const QUICK_CHIPS = [500, 1000, 5000];
 
-export default function GoalsSection({ planning, currency }) {
+export default function GoalsSection({
+  planning,
+  currency,
+  autoOpenCreate = false,
+  onAutoOpenConsumed,
+}) {
   const { createGoal, updateGoal, deleteGoal } = usePlanningMutations();
   const goals = planning?.goals || [];
   const summary = planning?.goalsSummary || {
@@ -65,6 +83,13 @@ export default function GoalsSection({ planning, currency }) {
     setForm(EMPTY_FORM);
     setModalOpen(true);
   };
+
+  useEffect(() => {
+    if (autoOpenCreate) {
+      openCreateModal();
+      onAutoOpenConsumed?.();
+    }
+  }, [autoOpenCreate]);
 
   const openEditModal = (goal) => {
     setEditingGoal(goal);
@@ -181,63 +206,60 @@ export default function GoalsSection({ planning, currency }) {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Top Summary Bar */}
-      <div className="bg-surface-elevated/50 border border-line-subtle rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-6">
-          <div className="flex items-center gap-3.5">
-            <ProgressRing
-              percent={summary.overallProgressPercent}
-              size={50}
-              colorClass="text-green-100"
-            />
-            <div>
-              <div className="text-xs text-ink-subtle">Total Saved in Goals</div>
-              <div className="text-xl font-light text-ink-primary mt-0.5 tabular-nums">
-                <AnimatedNumber value={summary.totalSaved} currency={currency} />
-                <span className="text-xs text-ink-subtle ml-1.5">
-                  / {cFormat(summary.totalTarget, { currency })}
-                </span>
-              </div>
-            </div>
-          </div>
-          <div>
-            <div className="text-xs text-ink-subtle">Remaining to Target</div>
-            <div className="text-base font-medium text-ink-secondary mt-0.5">
-              <AnimatedNumber value={summary.totalRemaining} currency={currency} />
-            </div>
-          </div>
-          <div>
-            <div className="text-xs text-ink-subtle">Planned Monthly Savings</div>
-            <div className="text-base font-medium text-green-100 mt-0.5">
-              <AnimatedNumber
-                value={summary.totalMonthlyContribution}
-                currency={currency}
-              />{" "}
-              / mo
-            </div>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="px-5 py-2.5 bg-cta hover:bg-cta-hover text-cta-ink rounded-full text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-all active:scale-[0.97]"
+      {/* Top KPI Row */}
+      <div className="flex flex-col gap-3.5">
+        <motion.div
+          variants={STAGGER_CONTAINER}
+          initial="hidden"
+          animate="visible"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-3.5"
         >
-          <BiPlus size={18} />
-          New Goal
-        </button>
+          <KpiCard
+            label="Total saved"
+            value={cFormat(summary.totalSaved, { currency, decimals: 0 })}
+            meta={`of ${cFormat(summary.totalTarget, { currency, decimals: 0 })} target (${summary.overallProgressPercent}%)`}
+            icon={BiTargetLock}
+            tone="green"
+          />
+          <KpiCard
+            label="Remaining to target"
+            value={cFormat(summary.totalRemaining, { currency, decimals: 0 })}
+            meta={`${goals.filter((g) => g.status === "active").length} active goals`}
+            icon={BiCoinStack}
+            tone="neutral"
+          />
+          <KpiCard
+            label="Planned monthly"
+            value={`${cFormat(summary.totalMonthlyContribution, { currency, decimals: 0 })}/mo`}
+            meta="Monthly target contributions"
+            icon={BiCalendarCheck}
+            tone="green"
+            valueClassName="text-green-100"
+          />
+        </motion.div>
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="ui-btn-primary px-4 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <BiPlus size={15} />
+            <span>New Goal</span>
+          </button>
+        </div>
       </div>
 
       {/* Goals Grid */}
       {goals.length === 0 ? (
-        <div className="bg-surface-elevated/40 border border-line-subtle rounded-2xl p-12 text-center flex flex-col items-center gap-3">
+        <div className="ui-card p-12 text-center flex flex-col items-center gap-3">
           <p className="text-sm text-ink-muted">
             Create standalone savings pots for your emergency fund, travel, or major purchases.
           </p>
           <button
             type="button"
             onClick={openCreateModal}
-            className="px-5 py-2 rounded-full bg-surface-elevated hover:bg-surface-hover border border-line text-sm text-ink-secondary cursor-pointer transition-all active:scale-[0.97]"
+            className="ui-btn-secondary px-4 py-2 text-xs cursor-pointer"
           >
             Create your first goal
           </button>
@@ -251,7 +273,7 @@ export default function GoalsSection({ planning, currency }) {
               <div
                 key={goal.id}
                 style={{ animationDelay: `${Math.min(idx * 45, 240)}ms` }}
-                className="animate-fade-up bg-surface-elevated/50 border border-line-subtle hover:border-line-strong rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all duration-200 hover:-translate-y-0.5"
+                className="ui-card hover:border-line p-5 flex flex-col justify-between gap-4 transition-colors"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">

@@ -1,9 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import {
   BiCalendar,
   BiCheckCircle,
+  BiCoinStack,
   BiCreditCard,
   BiEdit,
   BiListUl,
@@ -12,7 +14,11 @@ import {
   BiPlus,
   BiSkipNext,
   BiTrash,
+  BiTrendingDown,
+  BiTrendingUp,
 } from "react-icons/bi";
+import { KpiCard, SegmentedTabs } from "@/app/components/ui/WorkspacePrimitives";
+import { STAGGER_CONTAINER } from "@/app/utils/motion";
 import { toast } from "sonner";
 import { cFormat } from "@/app/utils/currencyFormat";
 import {
@@ -252,72 +258,56 @@ export default function RecurringSection({ planning, currency }) {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Summary Header */}
-      <div className="bg-surface-elevated/50 border border-line-subtle rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-6">
-          <div>
-            <div className="text-xs text-ink-subtle">Monthly Recurring Income</div>
-            <div className="text-base font-medium text-green-100 mt-0.5">
-              <AnimatedNumber
-                value={summary.monthlyIncome}
-                currency={currency}
-                prefix="+"
-              />
-            </div>
-          </div>
-          <div>
-            <div className="text-xs text-ink-subtle">Monthly Fixed Bills</div>
-            <div className="text-base font-medium text-red-100 mt-0.5">
-              <AnimatedNumber
-                value={summary.monthlyExpense}
-                currency={currency}
-                prefix="-"
-              />
-            </div>
-          </div>
-          <div>
-            <div className="text-xs text-ink-subtle">Net Monthly Recurring</div>
-            <div
-              className={`text-base font-medium mt-0.5 ${
-                summary.netMonthlyRecurring < 0 ? "text-red-100" : "text-ink-secondary"
-              }`}
-            >
-              <AnimatedNumber
-                value={summary.netMonthlyRecurring}
-                currency={currency}
-              />
-            </div>
-          </div>
-        </div>
+      {/* Top KPI Row */}
+      <motion.div
+        variants={STAGGER_CONTAINER}
+        initial="hidden"
+        animate="visible"
+        className="grid grid-cols-1 sm:grid-cols-3 gap-3.5"
+      >
+        <KpiCard
+          label="Recurring income"
+          value={`+${cFormat(summary.monthlyIncome, { currency, decimals: 0 })}`}
+          meta="Monthly expected inflows"
+          icon={BiCoinStack}
+          tone="green"
+          valueClassName="text-green-100"
+        />
+        <KpiCard
+          label="Fixed monthly bills"
+          value={`-${cFormat(summary.monthlyExpense, { currency, decimals: 0 })}`}
+          meta={
+            summary.overdueCount > 0
+              ? `${summary.overdueCount} overdue · ${summary.dueSoonCount} due soon`
+              : `${summary.dueSoonCount} due soon`
+          }
+          icon={BiTrendingDown}
+          tone={summary.overdueCount > 0 ? "red" : "neutral"}
+          valueClassName="text-red-100"
+        />
+        <KpiCard
+          label="Net recurring"
+          value={cFormat(summary.netMonthlyRecurring, { currency, decimals: 0 })}
+          meta="Monthly baseline cashflow"
+          icon={BiTrendingUp}
+          tone={summary.netMonthlyRecurring < 0 ? "red" : "green"}
+          valueClassName={summary.netMonthlyRecurring < 0 ? "text-red-100" : ""}
+        />
+      </motion.div>
 
-        <div className="flex items-center gap-2.5">
-          <div className="flex items-center bg-surface border border-line-subtle p-1 rounded-full">
-            <button
-              type="button"
-              onClick={() => setViewMode("list")}
-              className={`px-3 py-1.5 rounded-full text-xs flex items-center gap-1.5 cursor-pointer transition-colors ${
-                viewMode === "list"
-                  ? "bg-tint-active text-ink-primary font-medium"
-                  : "text-ink-subtle hover:text-ink-body"
-              }`}
-            >
-              <BiListUl size={14} />
-              List
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("calendar")}
-              className={`px-3 py-1.5 rounded-full text-xs flex items-center gap-1.5 cursor-pointer transition-colors ${
-                viewMode === "calendar"
-                  ? "bg-tint-active text-ink-primary font-medium"
-                  : "text-ink-subtle hover:text-ink-body"
-              }`}
-            >
-              <BiCalendar size={14} />
-              Calendar
-            </button>
-          </div>
+      {/* Toolbar */}
+      <div className="ui-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <SegmentedTabs
+          layoutId="recurring-view-tabs"
+          value={viewMode}
+          onChange={setViewMode}
+          tabs={[
+            { key: "list", label: "List", icon: BiListUl },
+            { key: "calendar", label: "Calendar", icon: BiCalendar },
+          ]}
+        />
 
+        <div className="flex flex-wrap items-center gap-2">
           {items.filter((i) => i.is_active && i.days_until_due <= 0).length > 0 && (
             <button
               type="button"
