@@ -60,3 +60,25 @@ export function cFormat(
   const prefix = numeric < 0 ? "-" : "";
   return withSymbol ? `${prefix}${config.symbol}${formatted}` : `${prefix}${formatted}`;
 }
+
+export function cFormatCompact(
+  number,
+  { currency = "INR", withSymbol = true } = {}
+) {
+  const numeric = Number(number) || 0;
+  const abs = Math.abs(numeric);
+  const config = CURRENCY_CONFIG[currency] || CURRENCY_CONFIG.INR;
+  const prefix = numeric < 0 ? "-" : "";
+  const sym = withSymbol ? config.symbol : "";
+
+  if (currency === "INR") {
+    if (abs >= 1e7) return `${prefix}${sym}${(abs / 1e7).toFixed(abs >= 1e8 ? 0 : 1)}Cr`;
+    if (abs >= 1e5) return `${prefix}${sym}${(abs / 1e5).toFixed(abs >= 1e6 ? 0 : 1)}L`;
+    if (abs >= 1e3) return `${prefix}${sym}${(abs / 1e3).toFixed(abs >= 1e4 ? 0 : 1)}k`;
+    return `${prefix}${sym}${Math.round(abs)}`;
+  }
+
+  if (abs >= 1e6) return `${prefix}${sym}${(abs / 1e6).toFixed(abs >= 1e7 ? 0 : 1)}M`;
+  if (abs >= 1e3) return `${prefix}${sym}${(abs / 1e3).toFixed(abs >= 1e4 ? 0 : 1)}k`;
+  return `${prefix}${sym}${Math.round(abs)}`;
+}

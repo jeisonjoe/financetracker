@@ -187,6 +187,33 @@ export function getPeriodLabel(period = "this_month") {
 }
 
 /**
+ * Returns the canonical period key ('this_month', 'last_month', or 'custom:YYYY-MM-DD_YYYY-MM-DD')
+ * for a given local year and 0-indexed month.
+ */
+export function getPeriodKeyForMonth(year, month) {
+  const now = new Date();
+  const target = new Date(year, month, 1);
+  const currentStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const lastStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+
+  if (
+    target.getFullYear() === currentStart.getFullYear() &&
+    target.getMonth() === currentStart.getMonth()
+  ) {
+    return "this_month";
+  }
+  if (
+    target.getFullYear() === lastStart.getFullYear() &&
+    target.getMonth() === lastStart.getMonth()
+  ) {
+    return "last_month";
+  }
+  const start = toIsoDate(target);
+  const end = toIsoDate(new Date(target.getFullYear(), target.getMonth() + 1, 0));
+  return `custom:${start}_${end}`;
+}
+
+/**
  * Converts a period string into Date bounds { start, end, startDate, endDate, isCustom, label }
  * for server-side analytics and filtering.
  */
