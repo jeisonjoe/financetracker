@@ -12,6 +12,7 @@ import {
 } from "react-icons/bi";
 import {
   getPeriodDateBounds,
+  getPeriodKeyForMonth,
   parseLocalDate,
   toIsoDate,
   formatDateLabel,
@@ -30,6 +31,20 @@ const PRESETS = [
 ];
 
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const MONTHS_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 function areDatesEqual(d1, d2) {
   if (!d1 || !d2) return false;
@@ -51,6 +66,8 @@ function isDateInRange(target, start, end) {
 
 export default function PeriodSelector({ value = "this_month", onChange, salaryCycle = null }) {
   const [open, setOpen] = useState(false);
+  const [pickerMode, setPickerMode] = useState("dates"); // "dates" | "months"
+  const [pickerYear, setPickerYear] = useState(() => new Date().getFullYear());
   const containerRef = useRef(null);
 
   // Compute active bounds from global period value
@@ -83,12 +100,16 @@ export default function PeriodSelector({ value = "this_month", onChange, salaryC
         const e = parseLocalDate(activeBounds.endDate || activeBounds.startDate);
         setRangeStart(s);
         setRangeEnd(e);
-        if (s) setViewDate(new Date(s.getFullYear(), s.getMonth(), 1));
+        if (s) {
+          setViewDate(new Date(s.getFullYear(), s.getMonth(), 1));
+          setPickerYear(s.getFullYear());
+        }
       } else {
         setRangeStart(null);
         setRangeEnd(null);
         const now = new Date();
         setViewDate(new Date(now.getFullYear(), now.getMonth(), 1));
+        setPickerYear(now.getFullYear());
       }
       setHoverDate(null);
     }
@@ -192,6 +213,12 @@ export default function PeriodSelector({ value = "this_month", onChange, salaryC
     setOpen(false);
   };
 
+  // Quick single-click full month selection
+  const handleSelectMonth = (year, month) => {
+    onChange?.(getPeriodKeyForMonth(year, month));
+    setOpen(false);
+  };
+
   // Apply custom range or single date
   const handleApplyCustom = () => {
     if (!rangeStart) return;
@@ -232,37 +259,84 @@ export default function PeriodSelector({ value = "this_month", onChange, salaryC
 
   const activePresetKey = PRESETS.some((p) => p.key === value) ? value : null;
 
+  const stepMode = useMemo(() => {
+    const start = activeBounds.startDate ? parseLocalDate(activeBounds.startDate) : null;
+    const end = activeBounds.endDate ? parseLocalDate(activeBounds.endDate) : null;
+
+    if (value === "today" || value === "yesterday") return "day";
+    if (value === "this_week") return "week";
+    if (value === "this_month" || value === "last_month" || value === "salary_cycle") {
+      return "month";
+    }
+    if (start && end) {
+      if (areDatesEqual(start, end)) return "day";
+      const isFullMonth =
+        start.getDate() === 1 &&
+        start.getFullYear() === end.getFullYear() &&
+        start.getMonth() === end.getMonth() &&
+        end.getDate() === new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
+      if (isFullMonth) return "month";
+      return "range";
+    }
+    return "month";
+  }, [value, activeBounds.startDate, activeBounds.endDate]);
+
+  const stepUnitLabel =
+    stepMode === "day"
+      ? "day"
+      : stepMode === "week"
+      ? "week"
+      : stepMode === "range"
+      ? "period"
+      : "month";
+
   const stepPeriod = (dir) => {
     if (!onChange) return;
     const now = new Date();
+    const todayIso = toIsoDate(now);
+    const yesterdayIso = toIsoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+    const start = activeBounds.startDate ? parseLocalDate(activeBounds.startDate) : null;
+    const end = activeBounds.endDate ? parseLocalDate(activeBounds.endDate) : start;
+
+    if (stepMode === "day" && start) {
+      const next = new Date(start.getFullYear(), start.getMonth(), start.getDate() + dir);
+      const nextIso = toIsoDate(next);
+      if (nextIso === todayIso) onChange("today");
+      else if (nextIso === yesterdayIso) onChange("yesterday");
+      else onChange(`custom:${nextIso}_${nextIso}`);
+      return;
+    }
+
+    if (stepMode === "week" && start && end) {
+      const nextStart = new Date(start.getFullYear(), start.getMonth(), start.getDate() + dir * 7);
+      const nextEnd = new Date(end.getFullYear(), end.getMonth(), end.getDate() + dir * 7);
+      const thisWeekBounds = getPeriodDateBounds("this_week");
+      const sIso = toIsoDate(nextStart);
+      const eIso = toIsoDate(nextEnd);
+      if (sIso === thisWeekBounds.startDate && eIso === thisWeekBounds.endDate) {
+        onChange("this_week");
+      } else {
+        onChange(`custom:${sIso}_${eIso}`);
+      }
+      return;
+    }
+
+    if (stepMode === "range" && start && end) {
+      const spanDays = Math.max(1, Math.round((end - start) / (1000 * 60 * 60 * 24)) + 1);
+      const nextStart = new Date(start.getFullYear(), start.getMonth(), start.getDate() + dir * spanDays);
+      const nextEnd = new Date(end.getFullYear(), end.getMonth(), end.getDate() + dir * spanDays);
+      onChange(`custom:${toIsoDate(nextStart)}_${toIsoDate(nextEnd)}`);
+      return;
+    }
+
     let refDate = new Date(now.getFullYear(), now.getMonth(), 1);
     if (value === "last_month") {
       refDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    } else if (activeBounds.startDate) {
-      const parsed = parseLocalDate(activeBounds.startDate);
-      if (parsed) refDate = new Date(parsed.getFullYear(), parsed.getMonth(), 1);
+    } else if (start) {
+      refDate = new Date(start.getFullYear(), start.getMonth(), 1);
     }
     const targetMonth = new Date(refDate.getFullYear(), refDate.getMonth() + dir, 1);
-    const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-
-    if (
-      targetMonth.getFullYear() === currentMonthStart.getFullYear() &&
-      targetMonth.getMonth() === currentMonthStart.getMonth()
-    ) {
-      onChange("this_month");
-    } else if (
-      targetMonth.getFullYear() === lastMonthStart.getFullYear() &&
-      targetMonth.getMonth() === lastMonthStart.getMonth()
-    ) {
-      onChange("last_month");
-    } else {
-      const start = toIsoDate(targetMonth);
-      const end = toIsoDate(
-        new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0)
-      );
-      onChange(`custom:${start}_${end}`);
-    }
+    onChange(getPeriodKeyForMonth(targetMonth.getFullYear(), targetMonth.getMonth()));
   };
 
   const triggerLabel = useMemo(() => {
@@ -280,8 +354,8 @@ export default function PeriodSelector({ value = "this_month", onChange, salaryC
         <button
           type="button"
           onClick={() => stepPeriod(-1)}
-          aria-label="Previous month"
-          title="Previous month"
+          aria-label={`Previous ${stepUnitLabel}`}
+          title={`Previous ${stepUnitLabel}`}
           className="hidden sm:flex p-2 rounded-full bg-surface-elevated hover:bg-surface-hover border border-line-subtle text-ink-muted hover:text-ink-primary transition-colors cursor-pointer"
         >
           <BiChevronLeft size={15} />
@@ -311,8 +385,8 @@ export default function PeriodSelector({ value = "this_month", onChange, salaryC
         <button
           type="button"
           onClick={() => stepPeriod(1)}
-          aria-label="Next month"
-          title="Next month"
+          aria-label={`Next ${stepUnitLabel}`}
+          title={`Next ${stepUnitLabel}`}
           className="hidden sm:flex p-2 rounded-full bg-surface-elevated hover:bg-surface-hover border border-line-subtle text-ink-muted hover:text-ink-primary transition-colors cursor-pointer"
         >
           <BiChevronRight size={15} />
@@ -349,159 +423,252 @@ export default function PeriodSelector({ value = "this_month", onChange, salaryC
 
             {/* Calendar & Range Section */}
             <div className="flex-1 flex flex-col gap-2 min-w-0">
-              {/* Month Navigator Header */}
-              <div className="flex items-center justify-between px-1">
-                <button
-                  type="button"
-                  onClick={prevMonth}
-                  aria-label="Previous Month"
-                  className="p-1 rounded-lg text-ink-muted hover:text-ink-primary hover:bg-tint transition-colors cursor-pointer"
-                >
-                  <BiChevronLeft size={18} />
-                </button>
-
-                <div className="flex items-center gap-2">
-                  <span className="text-xs sm:text-sm font-medium text-ink-primary">
-                    {viewDate.toLocaleString("en-US", { month: "long" })}{" "}
-                    {viewDate.getFullYear()}
-                  </span>
+              {/* Mode Toggle: Dates | Months */}
+              <div className="flex items-center justify-between gap-2 pb-1">
+                <div className="inline-flex items-center bg-surface border border-line-subtle p-0.5 rounded-lg gap-0.5 text-[11px]">
                   <button
                     type="button"
-                    onClick={goToToday}
-                    className="text-[11px] px-2 py-0.5 rounded-full bg-tint hover:bg-tint-hover text-ink-secondary transition-colors cursor-pointer font-medium"
+                    onClick={() => setPickerMode("dates")}
+                    className={`px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
+                      pickerMode === "dates"
+                        ? "bg-surface-elevated text-ink-primary font-medium"
+                        : "text-ink-subtle hover:text-ink-primary"
+                    }`}
                   >
-                    Today
+                    Dates
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPickerMode("months")}
+                    className={`px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
+                      pickerMode === "months"
+                        ? "bg-surface-elevated text-ink-primary font-medium"
+                        : "text-ink-subtle hover:text-ink-primary"
+                    }`}
+                  >
+                    Months
                   </button>
                 </div>
 
                 <button
                   type="button"
-                  onClick={nextMonth}
-                  aria-label="Next Month"
-                  className="p-1 rounded-lg text-ink-muted hover:text-ink-primary hover:bg-tint transition-colors cursor-pointer"
+                  onClick={goToToday}
+                  className="text-[11px] px-2 py-0.5 rounded-full bg-tint hover:bg-tint-hover text-ink-secondary transition-colors cursor-pointer font-medium"
                 >
-                  <BiChevronRight size={18} />
+                  Today
                 </button>
               </div>
 
-              {/* Weekday headers */}
-              <div className="grid grid-cols-7 text-center">
-                {WEEKDAYS.map((w) => (
-                  <div
-                    key={w}
-                    className="text-[11px] font-medium text-ink-subtle py-1"
-                  >
-                    {w}
+              {pickerMode === "months" ? (
+                <div className="flex flex-col gap-3 py-1">
+                  <div className="flex items-center justify-between px-1">
+                    <button
+                      type="button"
+                      onClick={() => setPickerYear((y) => y - 1)}
+                      aria-label="Previous Year"
+                      className="p-1 rounded-lg text-ink-muted hover:text-ink-primary hover:bg-tint transition-colors cursor-pointer"
+                    >
+                      <BiChevronLeft size={18} />
+                    </button>
+                    <span className="text-sm font-medium text-ink-primary tabular-nums">
+                      {pickerYear}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPickerYear((y) => y + 1)}
+                      aria-label="Next Year"
+                      className="p-1 rounded-lg text-ink-muted hover:text-ink-primary hover:bg-tint transition-colors cursor-pointer"
+                    >
+                      <BiChevronRight size={18} />
+                    </button>
                   </div>
-                ))}
-              </div>
 
-              {/* Day cells grid */}
-              <div className="grid grid-cols-7 gap-y-0.5">
-                {calendarCells.map((cell, idx) => {
-                  const { date, isCurrentMonth } = cell;
-                  const isToday = isTodayDate(date);
-                  const isStart = rangeStart && areDatesEqual(date, rangeStart);
-                  const isEnd = rangeEnd && areDatesEqual(date, rangeEnd);
-                  const isHoverInRange =
-                    rangeStart &&
-                    !rangeEnd &&
-                    hoverDate &&
-                    isDateInRange(date, rangeStart, hoverDate);
-                  const isInSelectedRange =
-                    rangeStart &&
-                    rangeEnd &&
-                    isDateInRange(date, rangeStart, rangeEnd);
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {MONTHS_SHORT.map((label, idx) => {
+                      const monthKey = getPeriodKeyForMonth(pickerYear, idx);
+                      const isActiveMonth = value === monthKey;
+                      const now = new Date();
+                      const isCurrentMonth =
+                        pickerYear === now.getFullYear() && idx === now.getMonth();
 
-                  const isRangeBoundary = isStart || isEnd;
-                  const isSingleSelected =
-                    (isStart && !rangeEnd) ||
-                    (isStart && isEnd && areDatesEqual(rangeStart, rangeEnd));
+                      return (
+                        <button
+                          key={label}
+                          type="button"
+                          onClick={() => handleSelectMonth(pickerYear, idx)}
+                          className={`relative py-2.5 rounded-xl text-xs cursor-pointer transition-colors border ${
+                            isActiveMonth
+                              ? "bg-cta text-cta-ink border-transparent font-medium"
+                              : "bg-surface hover:bg-surface-hover border-line-faint text-ink-secondary hover:text-ink-primary"
+                          }`}
+                        >
+                          {label}
+                          {isCurrentMonth && !isActiveMonth && (
+                            <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-info-100" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* Month Navigator Header */}
+                  <div className="flex items-center justify-between px-1">
+                    <button
+                      type="button"
+                      onClick={prevMonth}
+                      aria-label="Previous Month"
+                      className="p-1 rounded-lg text-ink-muted hover:text-ink-primary hover:bg-tint transition-colors cursor-pointer"
+                    >
+                      <BiChevronLeft size={18} />
+                    </button>
 
-                  let containerClass = "relative h-8 flex items-center justify-center";
-                  if (isSingleSelected) {
-                    containerClass += " bg-transparent";
-                  } else if (isStart) {
-                    containerClass += " bg-tint-active rounded-l-full";
-                  } else if (isEnd) {
-                    containerClass += " bg-tint-active rounded-r-full";
-                  } else if (isInSelectedRange || isHoverInRange) {
-                    containerClass += " bg-tint rounded-none";
-                  }
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPickerYear(viewDate.getFullYear());
+                        setPickerMode("months");
+                      }}
+                      title="Click to pick a month"
+                      className="text-xs sm:text-sm font-medium text-ink-primary hover:bg-tint px-2 py-0.5 rounded-lg transition-colors cursor-pointer"
+                    >
+                      {viewDate.toLocaleString("en-US", { month: "long" })}{" "}
+                      {viewDate.getFullYear()}
+                    </button>
 
-                  let btnClass = "w-full h-full text-xs font-normal flex items-center justify-center transition-colors cursor-pointer ";
-                  if (isSingleSelected) {
-                    btnClass += "bg-tint-active text-ink-primary font-medium rounded-full";
-                  } else if (isStart || isEnd) {
-                    btnClass += "text-ink-primary font-medium";
-                  } else if (isInSelectedRange || isHoverInRange) {
-                    btnClass += "text-ink-primary font-normal";
-                  } else if (isCurrentMonth) {
-                    btnClass += "text-ink-body hover:bg-tint rounded-full";
-                  } else {
-                    btnClass += "text-ink-faint hover:bg-tint/50 rounded-full";
-                  }
+                    <button
+                      type="button"
+                      onClick={nextMonth}
+                      aria-label="Next Month"
+                      className="p-1 rounded-lg text-ink-muted hover:text-ink-primary hover:bg-tint transition-colors cursor-pointer"
+                    >
+                      <BiChevronRight size={18} />
+                    </button>
+                  </div>
 
-                  if (isToday && !isRangeBoundary && !isSingleSelected) {
-                    btnClass += " ring-1 ring-line-focus font-medium";
-                  }
-
-                  return (
-                    <div key={idx} className={containerClass}>
-                      <button
-                        type="button"
-                        onClick={() => handleDateClick(date)}
-                        onMouseEnter={() => setHoverDate(date)}
-                        className={btnClass}
+                  {/* Weekday headers */}
+                  <div className="grid grid-cols-7 text-center">
+                    {WEEKDAYS.map((w) => (
+                      <div
+                        key={w}
+                        className="text-[11px] font-medium text-ink-subtle py-1"
                       >
-                        {date.getDate()}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
+                        {w}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Day cells grid */}
+                  <div className="grid grid-cols-7 gap-y-0.5">
+                    {calendarCells.map((cell, idx) => {
+                      const { date, isCurrentMonth } = cell;
+                      const isToday = isTodayDate(date);
+                      const isStart = rangeStart && areDatesEqual(date, rangeStart);
+                      const isEnd = rangeEnd && areDatesEqual(date, rangeEnd);
+                      const isHoverInRange =
+                        rangeStart &&
+                        !rangeEnd &&
+                        hoverDate &&
+                        isDateInRange(date, rangeStart, hoverDate);
+                      const isInSelectedRange =
+                        rangeStart &&
+                        rangeEnd &&
+                        isDateInRange(date, rangeStart, rangeEnd);
+
+                      const isRangeBoundary = isStart || isEnd;
+                      const isSingleSelected =
+                        (isStart && !rangeEnd) ||
+                        (isStart && isEnd && areDatesEqual(rangeStart, rangeEnd));
+
+                      let containerClass = "relative h-8 flex items-center justify-center";
+                      if (isSingleSelected) {
+                        containerClass += " bg-transparent";
+                      } else if (isStart) {
+                        containerClass += " bg-tint-active rounded-l-full";
+                      } else if (isEnd) {
+                        containerClass += " bg-tint-active rounded-r-full";
+                      } else if (isInSelectedRange || isHoverInRange) {
+                        containerClass += " bg-tint rounded-none";
+                      }
+
+                      let btnClass = "w-full h-full text-xs font-normal flex items-center justify-center transition-colors cursor-pointer ";
+                      if (isSingleSelected) {
+                        btnClass += "bg-tint-active text-ink-primary font-medium rounded-full";
+                      } else if (isStart || isEnd) {
+                        btnClass += "text-ink-primary font-medium";
+                      } else if (isInSelectedRange || isHoverInRange) {
+                        btnClass += "text-ink-primary font-normal";
+                      } else if (isCurrentMonth) {
+                        btnClass += "text-ink-body hover:bg-tint rounded-full";
+                      } else {
+                        btnClass += "text-ink-faint hover:bg-tint/50 rounded-full";
+                      }
+
+                      if (isToday && !isRangeBoundary && !isSingleSelected) {
+                        btnClass += " ring-1 ring-line-focus font-medium";
+                      }
+
+                      return (
+                        <div key={idx} className={containerClass}>
+                          <button
+                            type="button"
+                            onClick={() => handleDateClick(date)}
+                            onMouseEnter={() => setHoverDate(date)}
+                            className={btnClass}
+                          >
+                            {date.getDate()}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
-          {/* Selection Banner & Bottom Actions */}
-          <div className="pt-3 border-t border-line-subtle flex flex-col sm:flex-row items-center justify-between gap-2.5">
-            <div className="text-[11px] text-ink-secondary truncate max-w-full flex items-center gap-1.5">
-              <BiCalendarEvent size={14} className="text-accent shrink-0" />
-              <span className="truncate">{selectionSummary}</span>
-            </div>
+          {/* Selection Banner & Bottom Actions (Dates mode only) */}
+          {pickerMode === "dates" && (
+            <div className="pt-3 border-t border-line-subtle flex flex-col sm:flex-row items-center justify-between gap-2.5">
+              <div className="text-[11px] text-ink-secondary truncate max-w-full flex items-center gap-1.5">
+                <BiCalendarEvent size={14} className="text-accent shrink-0" />
+                <span className="truncate">{selectionSummary}</span>
+              </div>
 
-            <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
-              {rangeStart && !rangeEnd && (
+              <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+                {rangeStart && !rangeEnd && (
+                  <button
+                    type="button"
+                    onClick={() => handleApplySingleDay(rangeStart)}
+                    className="px-3 py-1.5 rounded-full text-xs font-medium bg-tint hover:bg-tint-hover text-ink-primary transition-colors cursor-pointer"
+                  >
+                    This Day Only
+                  </button>
+                )}
+
                 <button
                   type="button"
-                  onClick={() => handleApplySingleDay(rangeStart)}
-                  className="px-3 py-1.5 rounded-full text-xs font-medium bg-tint hover:bg-tint-hover text-ink-primary transition-colors cursor-pointer"
+                  onClick={() => setOpen(false)}
+                  className="px-3 py-1.5 rounded-full text-xs text-ink-muted hover:text-ink-primary hover:bg-tint transition-colors cursor-pointer"
                 >
-                  This Day Only
+                  Cancel
                 </button>
-              )}
 
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="px-3 py-1.5 rounded-full text-xs text-ink-muted hover:text-ink-primary hover:bg-tint transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                disabled={!rangeStart}
-                onClick={handleApplyCustom}
-                className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all active:scale-[0.97] cursor-pointer ${rangeStart
-                  ? "bg-cta text-cta-ink hover:bg-cta-hover"
-                  : "bg-surface-elevated text-ink-faint cursor-not-allowed opacity-50"
-                  }`}
-              >
-                Apply
-              </button>
+                <button
+                  type="button"
+                  disabled={!rangeStart}
+                  onClick={handleApplyCustom}
+                  className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all active:scale-[0.97] cursor-pointer ${rangeStart
+                    ? "bg-cta text-cta-ink hover:bg-cta-hover"
+                    : "bg-surface-elevated text-ink-faint cursor-not-allowed opacity-50"
+                    }`}
+                >
+                  Apply
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
     </div>
