@@ -4,30 +4,20 @@ import * as am5 from "@amcharts/amcharts5";
 import am5themes_Animated from "@amcharts/amcharts5/themes/Animated";
 import am5themes_Dark from "@amcharts/amcharts5/themes/Dark";
 import { cFormat } from "@/app/utils/currencyFormat";
+import {
+  CATEGORY_PALETTE_HEX,
+  resolveCategoryHex,
+} from "@/app/utils/categoryVisuals";
 
 /**
- * Standard FinTrack color palette for amCharts 5
+ * Standard FinTrack color palette for amCharts 5 (sourced from categoryVisuals.js)
  */
-export const AM_PALETTE_HEX = [
-  "#38bdf8", // Sky
-  "#4ade80", // Green
-  "#fb923c", // Orange
-  "#a78bfa", // Violet
-  "#f472b6", // Pink
-  "#facc15", // Yellow
-  "#2dd4bf", // Teal
-  "#e879f9", // Fuchsia
-  "#94a3b8", // Slate
-  "#818cf8", // Indigo
-];
+export const AM_PALETTE_HEX = CATEGORY_PALETTE_HEX;
 
 export const AM_PALETTE = AM_PALETTE_HEX.map((hex) => am5.color(hex));
 
 export function resolveCategoryColor(color, index = 0) {
-  if (typeof color === "string" && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(color.trim())) {
-    return color.trim();
-  }
-  return AM_PALETTE_HEX[index % AM_PALETTE_HEX.length];
+  return resolveCategoryHex(color, index);
 }
 
 export const AM_COLORS = {
@@ -35,28 +25,28 @@ export const AM_COLORS = {
     return am5.color(isLightThemeActive() ? "#52525b" : "#a1a1aa");
   },
   get green() {
-    return am5.color(isLightThemeActive() ? "#15803d" : "#4ade80");
+    return am5.color(isLightThemeActive() ? "#2e6f52" : "#4ade80");
   },
   get sky() {
     return am5.color(isLightThemeActive() ? "#0284c7" : "#38bdf8");
   },
   get inkPrimary() {
-    return am5.color(isLightThemeActive() ? "#0f172a" : "#e6e6ea");
+    return am5.color(isLightThemeActive() ? "#111827" : "#e6e6ea");
   },
   get inkSecondary() {
-    return am5.color(isLightThemeActive() ? "#1e293b" : "#c8c8cf");
+    return am5.color(isLightThemeActive() ? "#1f2937" : "#c8c8cf");
   },
   get inkMuted() {
-    return am5.color(isLightThemeActive() ? "#3d403b" : "#9696a2");
+    return am5.color(isLightThemeActive() ? "#4b5563" : "#9696a2");
   },
   get inkSubtle() {
-    return am5.color(isLightThemeActive() ? "#4a4d47" : "#7c7c88");
+    return am5.color(isLightThemeActive() ? "#6b7280" : "#7c7c88");
   },
   get grid() {
-    return am5.color(isLightThemeActive() ? "#141413" : "#ffffff");
+    return am5.color(isLightThemeActive() ? "#111827" : "#ffffff");
   },
   get surfaceElevated() {
-    return am5.color(isLightThemeActive() ? "#f6f5f1" : "#18181b");
+    return am5.color(isLightThemeActive() ? "#ffffff" : "#18181b");
   },
   get borderSubtle() {
     return am5.color(isLightThemeActive() ? "#e2e8f0" : "#27272a");
@@ -100,9 +90,9 @@ export function createAmTooltip(root, currency = "INR") {
   });
 
   tooltip.get("background").setAll({
-    fill: am5.color(light ? "#ffffff" : "#18181b"),
+    fill: am5.color(light ? "#f9f9f7" : "#18181b"),
     fillOpacity: 0.98,
-    stroke: am5.color(light ? "#e2e8f0" : "#3f3f46"),
+    stroke: am5.color(light ? "#cbd5e1" : "#3f3f46"),
     strokeWidth: 1,
     cornerRadius: 8,
     shadowColor: am5.color("#000000"),
