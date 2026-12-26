@@ -21,6 +21,7 @@ import { GoArrowUpRight } from "react-icons/go";
 import { toast } from "sonner";
 import { cFormat, formatAmountParts, getCurrencySymbol } from "@/app/utils/currencyFormat";
 import { getPeriodLabel } from "@/app/utils/dateBounds";
+import { selectPendingBills } from "@/app/utils/billsSelector";
 import {
   DEFAULT_HOME_WIDGETS,
   HOME_WIDGET_DEFS,
@@ -221,9 +222,10 @@ export default function Page() {
   const expenseDelta = summary.deltas?.expense ?? 0;
   const netCashflow = summary.balance ?? 0;
   const firstName = (user?.fullName || "there").split(" ")[0];
-  const dueCount =
-    (planning?.recurringSummary?.overdueCount || 0) +
-    (planning?.recurringSummary?.dueSoonCount || 0);
+  const { totalCount: dueCount } = selectPendingBills(planning, {
+    dueSoonDays: 7,
+  });
+  const isOverMonthlyCap = pace.spendingCap > 0 && pace.remaining < 0;
 
   const incomeSpark = dailyTrend.map((d) => d.income || 0);
   const expenseSpark = dailyTrend.map((d) => d.expense || 0);
@@ -237,30 +239,37 @@ export default function Page() {
           <h1 className="text-2xl sm:text-[26px] font-semibold text-ink-primary leading-tight">
             Welcome back, {firstName}
           </h1>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 text-ink-subtle">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-subtle tabular-nums">
+            <span className="inline-flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-green-100" />
               {wallets.length} {wallets.length === 1 ? "account" : "accounts"} synced
             </span>
             {dueCount > 0 && (
-              <Link
-                href="/dashboard/planning?tab=recurring"
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-10 text-red-100 border border-red-100/15 hover:opacity-90 transition-opacity"
-              >
-                {dueCount} {dueCount === 1 ? "bill" : "bills"} due →
-              </Link>
+              <>
+                <span className="text-ink-faint">·</span>
+                <Link
+                  href="/dashboard/planning?tab=recurring"
+                  className="text-red-100 hover:underline font-medium"
+                >
+                  {dueCount} {dueCount === 1 ? "bill" : "bills"} due →
+                </Link>
+              </>
             )}
             {pace.spendingCap > 0 && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-elevated border border-line-subtle text-ink-muted">
-                {pace.remaining >= 0
-                  ? `Safe ${cFormat(pace.dailyAllowance, { currency, decimals: 0 })}/day`
-                  : "Over monthly cap"}
-              </span>
+              <>
+                <span className="text-ink-faint">·</span>
+                <span className={isOverMonthlyCap ? "text-red-100" : "text-ink-muted"}>
+                  {pace.remaining >= 0
+                    ? `Safe ${cFormat(pace.dailyAllowance, { currency, decimals: 0 })}/day`
+                    : "Over monthly cap"}
+                </span>
+              </>
             )}
-            {overBudgetCount === 0 && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-green-10 text-green-100">
-                All budgets on track
-              </span>
+            {overBudgetCount === 0 && !isOverMonthlyCap && (
+              <>
+                <span className="text-ink-faint">·</span>
+                <span className="text-green-100">All budgets on track</span>
+              </>
             )}
           </div>
         </div>
@@ -705,10 +714,12 @@ export default function Page() {
                   </button>
                 </div>
                 <Link
-                  href="/dashboard/budgets"
-                  className="text-xs text-ink-subtle hover:text-ink-primary transition-colors"
+                  href={activeCategoryBreakdown.length > 5 ? "/dashboard/categories" : "/dashboard/budgets"}
+                  className="text-xs text-ink-subtle hover:text-ink-primary transition-colors whitespace-nowrap"
                 >
-                  Budgets →
+                  {activeCategoryBreakdown.length > 5
+                    ? `View all ${activeCategoryBreakdown.length} →`
+                    : "Budgets →"}
                 </Link>
               </div>
             </div>
@@ -741,16 +752,6 @@ export default function Page() {
                     icon: catObj?.icon || null,
                     totalAmount: catObj?.spent ?? null,
                   })
-                }
-                footerLink={
-                  activeCategoryBreakdown.length > 5 ? (
-                    <Link
-                      href="/dashboard/categories"
-                      className="text-xs text-ink-subtle hover:text-ink-primary transition-colors text-center pt-1"
-                    >
-                      View all {activeCategoryBreakdown.length} categories →
-                    </Link>
-                  ) : null
                 }
               />
             )}

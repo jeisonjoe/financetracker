@@ -92,53 +92,45 @@ export default function MoneyLeaksFeed({
       }
     }
 
-    // 3. Upcoming Fixed Outflows (Bills due in next 10 days)
-    const activeRecurring = (planning?.recurring || []).filter(
-      (r) => r.is_active && r.type === "expense" && r.days_until_due <= 10
-    );
-    if (activeRecurring.length > 0) {
-      const upcomingSum = activeRecurring.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
-      const names = activeRecurring.slice(0, 3).map((r) => r.title || r.name).join(", ");
-      list.push({
-        id: "upcoming-bills",
-        type: "cashflow",
-        severity: upcomingSum > (pace?.remaining || 0) && (pace?.remaining || 0) > 0 ? "warning" : "info",
-        icon: BiCreditCard,
-        title: "Upcoming Outflow Forecast",
-        headline: `${cFormat(upcomingSum, {
-          currency,
-        })} in fixed commitments due in the next 10 days`,
-        detail: `Upcoming scheduled items: ${names}${
-          activeRecurring.length > 3 ? ` +${activeRecurring.length - 3} more` : ""
-        }. Ensure funds stay reserved.`,
-        actionUrl: "/dashboard/planning",
-        actionLabel: "View Recurring Bills",
-      });
-    }
-
-    // 4. Peer Debts Owed To You
-    const totalLent = planning?.debtsSummary?.totalLent || 0;
-    const openDebts = planning?.debtsSummary?.openDebtsCount || 0;
-    if (totalLent > 0) {
+    // 3. Peer Debts Owed To You (synced with Debts & Loans ledger)
+    // Note: Pending bills are shown exclusively in the "Needs attention" queue to avoid duplication.
+    const pendingOwed =
+      planning?.debtsSummary?.totalOwedToYou ??
+      planning?.debtsSummary?.totalLent ??
+      0;
+    const owedFriendsCount =
+      planning?.debtsSummary?.owedToYouCount ??
+      planning?.debtsSummary?.openDebtsCount ??
+      0;
+    if (pendingOwed > 0) {
       list.push({
         id: "peer-debts",
         type: "debt",
         severity: "info",
         icon: BiMoney,
         title: "Money Lent to Friends",
-        headline: `${cFormat(totalLent, {
+        headline: `${cFormat(pendingOwed, {
           currency,
         })} lent to friends pending return`,
-        detail: `${openDebts} ${openDebts === 1 ? "friend has" : "friends have"} active outstanding balances with you.`,
+        detail: `${owedFriendsCount} ${
+          owedFriendsCount === 1 ? "friend owes" : "friends owe"
+        } you money right now.`,
         actionUrl: "/dashboard/debts",
         actionLabel: "Open Debts Ledger",
       });
     }
 
-    return list.slice(0, 4);
+    return list.slice(0, 3);
   }, [merchantIntelligence, categoryBreakdown, planning, pace, currency]);
 
   if (leaks.length === 0) return null;
+
+  const gridColsClass =
+    leaks.length === 1
+      ? "grid-cols-1"
+      : leaks.length === 2
+      ? "grid-cols-1 md:grid-cols-2"
+      : "grid-cols-1 md:grid-cols-3";
 
   return (
     <div className="flex flex-col gap-3">
@@ -153,7 +145,7 @@ export default function MoneyLeaksFeed({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className={`grid ${gridColsClass} gap-3`}>
         {leaks.map((item) => {
           const Icon = item.icon;
           const isDanger = item.severity === "danger";

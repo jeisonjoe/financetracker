@@ -13,6 +13,7 @@ import { useGlobalPeriod } from "@/app/store/PeriodStore";
 import { useAuth } from "@/app/contexts/AuthContext";
 import PeriodSelector from "@/app/components/PeriodSelector";
 import RhsSidebar from "@/app/components/RhsSidebar";
+import { selectPendingBills } from "@/app/utils/billsSelector";
 
 export default function Header({ onOpenMobileNav }) {
   const { open } = useRhsSidebarStore();
@@ -67,9 +68,8 @@ export default function Header({ onOpenMobileNav }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open]);
 
-  const overdueCount = planning?.recurringSummary?.overdueCount || 0;
-  const dueSoonCount = planning?.recurringSummary?.dueSoonCount || 0;
-  const attentionCount = overdueCount + dueSoonCount;
+  const { overdueCount, dueSoonCount, totalCount: attentionCount } =
+    selectPendingBills(planning, { dueSoonDays: 7 });
   const initials = (user?.fullName || "U")
     .split(" ")
     .map((p) => p[0])

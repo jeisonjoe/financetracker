@@ -9,6 +9,7 @@ import {
   BiTimeFive,
 } from "react-icons/bi";
 import { cFormat } from "@/app/utils/currencyFormat";
+import { selectPendingBills } from "@/app/utils/billsSelector";
 
 /**
  * Compact action-queue card inspired by Kiln's "Waiting on you" panel.
@@ -19,17 +20,8 @@ export default function AttentionQueueCard({
   triageSummary,
   currency = "INR",
 }) {
-  const recurring = planning?.recurring || [];
-  const overdueItems = recurring.filter(
-    (r) => r.is_active && r.type === "expense" && r.days_until_due < 0
-  );
-  const dueSoonItems = recurring.filter(
-    (r) =>
-      r.is_active &&
-      r.type === "expense" &&
-      r.days_until_due >= 0 &&
-      r.days_until_due <= 7
-  );
+  const { overdue: overdueItems, dueSoon: dueSoonItems, totalAmount: totalDueAmount } =
+    selectPendingBills(planning, { dueSoonDays: 7 });
   const uncategorizedCount = triageSummary?.uncategorizedCount || 0;
 
   const queueItems = [
@@ -74,10 +66,6 @@ export default function AttentionQueueCard({
   const soonCount = dueSoonItems.length;
   const reviewCount = uncategorizedCount > 0 ? 1 : 0;
   const barTotal = Math.max(1, urgentCount + soonCount + reviewCount);
-  const totalDueAmount = [...overdueItems, ...dueSoonItems].reduce(
-    (s, r) => s + (Number(r.amount) || 0),
-    0
-  );
 
   return (
     <div className="ui-card p-5 flex flex-col justify-between gap-4 h-full">
