@@ -130,6 +130,7 @@ export const PlanningApi = {
     http.post("/api/planning/recurring", { action: "process_due" }),
   deleteRecurring: (id) => http.delete(`/api/planning/recurring/${id}`),
   recordRepayment: (payload) => http.post("/api/planning/debts/repay", payload),
+  mergeContacts: (payload) => http.post("/api/planning/debts/merge", payload),
 };
 
 export const AiApi = {

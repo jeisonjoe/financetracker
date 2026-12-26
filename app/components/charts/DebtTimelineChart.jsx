@@ -4,13 +4,13 @@ import { useEffect, useMemo, useRef } from "react";
 import * as am5 from "@amcharts/amcharts5";
 import * as am5xy from "@amcharts/amcharts5/xy";
 import { cFormat } from "@/app/utils/currencyFormat";
-import { formatShortDate } from "@/app/utils/dateBounds";
+import { formatShortDate, toIsoDate } from "@/app/utils/dateBounds";
 import { AM_COLORS, createAmChartsRoot, createAmTooltip } from "./AmChartsTheme";
 
 export default function DebtTimelineChart({
   history = [],
   currency = "INR",
-  height = 150,
+  height = 165,
 }) {
   const chartRef = useRef(null);
 
@@ -25,8 +25,12 @@ export default function DebtTimelineChart({
           new Date(b.date || b.createdAt).getTime()
       );
 
+    // Group by calendar day so same-day entries produce ONE honest end-of-day balance point
+    // (avoids vertical razor spikes and fake spline overshoots).
     let running = 0;
-    return chronological.map((h) => {
+    const byDay = new Map();
+
+    for (const h of chronological) {
       const role = h.role || h.type;
       const amt = Number(h.amount) || 0;
       const settled = Boolean(h.settled);
@@ -36,21 +40,38 @@ export default function DebtTimelineChart({
       else if (role === "settlement") running -= amt;
 
       const dateRaw = h.date || h.createdAt;
-      const ts = new Date(dateRaw).getTime();
+      const parsed = new Date(dateRaw);
+      if (Number.isNaN(parsed.getTime())) continue;
+
+      const dayKey = toIsoDate(parsed);
       const roleLabel =
         role === "settlement" ? "Settled" : role === "lent" ? "Lent" : "Borrowed";
+      const line = `${roleLabel} ${cFormat(amt, { currency, decimals: 0 })}`;
 
-      return {
-        date: Number.isNaN(ts) ? Date.now() : ts,
-        balance: Math.round(running * 100) / 100,
-        eventLabel: `${formatShortDate(dateRaw)} · ${roleLabel} ${cFormat(amt, {
-          currency,
-          decimals: 0,
-        })}`,
-        note: h.note || "",
-        person: h.person || "",
-      };
-    });
+      if (!byDay.has(dayKey)) {
+        const localMidday = new Date(
+          parsed.getFullYear(),
+          parsed.getMonth(),
+          parsed.getDate()
+        );
+        byDay.set(dayKey, {
+          date: localMidday.getTime(),
+          dayLabel: formatShortDate(dayKey),
+          events: [line],
+          balance: Math.round(running * 100) / 100,
+        });
+      } else {
+        const entry = byDay.get(dayKey);
+        entry.events.push(line);
+        entry.balance = Math.round(running * 100) / 100;
+      }
+    }
+
+    return Array.from(byDay.values()).map((entry) => ({
+      date: entry.date,
+      balance: entry.balance,
+      eventLabel: `${entry.dayLabel}\n${entry.events.join(" · ")}`,
+    }));
   }, [history, currency]);
 
   useEffect(() => {
@@ -115,16 +136,17 @@ export default function DebtTimelineChart({
     zeroRange.get("grid").setAll({
       stroke: AM_COLORS.inkSubtle,
       strokeWidth: 1,
-      strokeOpacity: 0.4,
+      strokeOpacity: 0.45,
       strokeDasharray: [3, 3],
       visible: true,
     });
 
     const lastBalance = chartData[chartData.length - 1]?.balance ?? 0;
-    const lineColor = lastBalance >= 0 ? AM_COLORS.green : AM_COLORS.accent;
+    const lineColor = lastBalance >= 0 ? AM_COLORS.green : AM_COLORS.red;
 
+    // StepLineSeries: balance stays constant between transactions (no fake curves)
     const series = chart.series.push(
-      am5xy.SmoothedXLineSeries.new(root, {
+      am5xy.StepLineSeries.new(root, {
         name: "Running Balance",
         xAxis,
         yAxis,
@@ -157,7 +179,7 @@ export default function DebtTimelineChart({
 
     series.get("tooltip").label.set(
       "text",
-      `[#a1a1aa]{eventLabel}[/]\n[#e6e6ea]Balance: {valueY.formatNumber('#,###')} ${currency}[/]`
+      `[#a1a1aa]{eventLabel}[/]\n[#e6e6ea]End of day: {valueY.formatNumber('#,###')} ${currency}[/]`
     );
 
     const cursor = chart.set(
@@ -188,11 +210,18 @@ export default function DebtTimelineChart({
   const latestBalance = chartData[chartData.length - 1]?.balance ?? 0;
 
   return (
-    <div className="p-3 bg-surface rounded-xl border border-line-faint flex flex-col gap-2">
-      <div className="flex items-center justify-between text-[11px] px-0.5">
-        <span className="text-ink-subtle">Running net balance</span>
+    <div className="p-3.5 bg-surface rounded-xl border border-line-faint flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2 text-[11px] px-0.5">
+        <div className="flex flex-col">
+          <span className="text-ink-secondary font-medium">
+            Balance over time
+          </span>
+          <span className="text-[10px] text-ink-faint">
+            Above 0 = owes you · Below 0 = you owe
+          </span>
+        </div>
         <span
-          className={`font-medium tabular-nums ${
+          className={`text-xs font-medium tabular-nums shrink-0 ${
             latestBalance > 0
               ? "text-green-100"
               : latestBalance < 0

@@ -4,8 +4,10 @@ import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   BiCheckCircle,
+  BiChevronDown,
   BiCoinStack,
   BiCopy,
+  BiGitMerge,
   BiHistory,
   BiPlus,
   BiSearch,
@@ -47,12 +49,26 @@ export default function DebtsSection({ planning, currency }) {
       ...c,
       name: c.name || c.person || "Unknown",
     }));
+    const totalOwedToYou =
+      raw.totalOwedToYou ??
+      normalizedContacts.reduce((s, c) => s + (c.balance > 0 ? c.balance : 0), 0);
+    const totalYouOwe =
+      raw.totalYouOwe ??
+      normalizedContacts.reduce((s, c) => s + (c.balance < 0 ? Math.abs(c.balance) : 0), 0);
+    const owedToYouCount =
+      raw.owedToYouCount ?? normalizedContacts.filter((c) => c.balance > 0).length;
+    const youOweCount =
+      raw.youOweCount ?? normalizedContacts.filter((c) => c.balance < 0).length;
+
     return {
       totalLent: raw.totalLent || 0,
       totalBorrowed: raw.totalBorrowed || 0,
       totalSettled: raw.totalSettled || 0,
-      netBalance:
-        raw.netBalance ?? (raw.totalLent || 0) - (raw.totalBorrowed || 0),
+      totalOwedToYou,
+      totalYouOwe,
+      owedToYouCount,
+      youOweCount,
+      netBalance: raw.netBalance ?? totalOwedToYou - totalYouOwe,
       contacts: normalizedContacts,
       openDebtsCount:
         raw.openDebtsCount ??
@@ -70,17 +86,23 @@ export default function DebtsSection({ planning, currency }) {
     };
   }, [planning?.debtsSummary]);
 
-  const { recordRepayment } = usePlanningMutations();
+  const { recordRepayment, mergeContacts } = usePlanningMutations();
   const { data: wallets = [] } = useWalletsQuery();
   const { open } = useRhsSidebarStore();
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all"); // "all" | "owes_you" | "you_owe" | "settled"
   const [activeTab, setActiveTab] = useState("contacts"); // "contacts" | "activity"
+  const [showSettled, setShowSettled] = useState(false);
   const [upiId, setUpiId] = useState(() => {
     if (typeof window === "undefined") return "";
     return window.localStorage.getItem("fintrack_upi_id") || "";
   });
+
+  // Merge Contacts Modal state
+  const [mergeModalOpen, setMergeModalOpen] = useState(false);
+  const [mergeSource, setMergeSource] = useState("");
+  const [mergeTarget, setMergeTarget] = useState("");
 
   // Repayment Modal state
   const [repayModalOpen, setRepayModalOpen] = useState(false);
@@ -249,6 +271,33 @@ export default function DebtsSection({ planning, currency }) {
     }
   };
 
+  const handleMergeContacts = async (e) => {
+    e.preventDefault();
+    if (!mergeSource || !mergeTarget) {
+      toast.error("Select both contacts to merge");
+      return;
+    }
+    if (mergeSource === mergeTarget) {
+      toast.error("Source and target contacts must be different");
+      return;
+    }
+    try {
+      const res = await mergeContacts.mutateAsync({
+        sourcePerson: mergeSource,
+        targetPerson: mergeTarget,
+      });
+      const count = res?.data?.merged ?? res?.merged ?? 0;
+      toast.success(
+        `Merged ${count} ${count === 1 ? "transaction" : "transactions"} from ${mergeSource} into ${mergeTarget}`
+      );
+      setMergeModalOpen(false);
+      setMergeSource("");
+      setMergeTarget("");
+    } catch (err) {
+      toast.error(err.message || "Failed to merge contacts");
+    }
+  };
+
   const handleAddNewDebt = () => {
     open(AddTransactionSidebar, {
       initialValues: {
@@ -260,8 +309,104 @@ export default function DebtsSection({ planning, currency }) {
 
   const lentTotal = Number(debts.totalLent) || 0;
   const borrowedTotal = Number(debts.totalBorrowed) || 0;
-  const totalVolume = lentTotal + borrowedTotal;
-  const lentSharePct = totalVolume > 0 ? Math.round((lentTotal / totalVolume) * 100) : 50;
+
+  const activeContacts = useMemo(
+    () =>
+      filteredContacts
+        .filter((c) => Number(c.balance) !== 0)
+        .sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance)),
+    [filteredContacts]
+  );
+
+  const settledContacts = useMemo(
+    () => filteredContacts.filter((c) => Number(c.balance) === 0),
+    [filteredContacts]
+  );
+
+  const renderContactRow = (contact) => {
+    const isOwed = contact.balance > 0;
+    const isOwes = contact.balance < 0;
+    const isSettled = contact.balance === 0;
+    const hasUpiReminder = isOwed && Boolean(upiId.trim());
+
+    return (
+      <div
+        key={contact.name}
+        className="group px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-surface-hover/45 transition-colors"
+      >
+        <button
+          type="button"
+          className="flex items-center gap-3 min-w-0 cursor-pointer grow text-left"
+          onClick={() => openContactDrawer(contact)}
+        >
+          <div className="w-9 h-9 rounded-full bg-tint text-ink-secondary flex items-center justify-center shrink-0">
+            <BiUser size={16} />
+          </div>
+          <div className="min-w-0">
+            <div className="text-sm font-medium text-ink-primary truncate">
+              {contact.name}
+            </div>
+            <div className="text-[11px] text-ink-subtle flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 tabular-nums">
+              <span>Lent {cFormat(contact.lent, { currency, decimals: 0 })}</span>
+              <span className="text-ink-faint">•</span>
+              <span>Borrowed {cFormat(contact.borrowed, { currency, decimals: 0 })}</span>
+              {Number(contact.repaid) > 0 && (
+                <>
+                  <span className="text-ink-faint">•</span>
+                  <span className="text-info-100/90">
+                    Repaid {cFormat(contact.repaid, { currency, decimals: 0 })}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+        </button>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="hidden sm:flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            <button
+              type="button"
+              onClick={() => handleCopySettlementSummary(contact)}
+              title={
+                hasUpiReminder
+                  ? "Remind via UPI (copy summary + link)"
+                  : "Copy settlement summary"
+              }
+              className="p-1.5 hover:bg-surface-elevated text-ink-muted hover:text-ink-primary rounded-lg cursor-pointer transition-colors"
+            >
+              <BiCopy size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => openRepayForContact(contact)}
+              className="px-2.5 py-1 bg-surface-elevated hover:bg-tint-hover border border-line-subtle text-ink-primary text-[11px] rounded-lg font-medium cursor-pointer transition-colors"
+            >
+              Settle
+            </button>
+          </div>
+
+          <div className="text-right tabular-nums min-w-[82px]">
+            <div
+              className={`text-sm font-medium ${
+                isOwed
+                  ? "text-green-100"
+                  : isOwes
+                  ? "text-red-100"
+                  : "text-ink-subtle"
+              }`}
+            >
+              {isOwed ? `+${cFormat(contact.balance, { currency, decimals: 0 })}` : ""}
+              {isOwes ? `-${cFormat(Math.abs(contact.balance), { currency, decimals: 0 })}` : ""}
+              {isSettled ? "Settled" : ""}
+            </div>
+            <span className="text-[11px] text-ink-faint block">
+              {isOwed ? "Owes you" : isOwes ? "You owe" : "No balance"}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -291,14 +436,8 @@ export default function DebtsSection({ planning, currency }) {
             </span>
           </div>
 
-          {/* Two-sided split bar */}
-          <div className="flex flex-col gap-2 pt-3 border-t border-line-faint">
-            <div className="w-full h-1.5 rounded-full bg-red-10/60 overflow-hidden flex">
-              <div
-                className="h-full bg-green-100/80 transition-all"
-                style={{ width: `${lentSharePct}%` }}
-              />
-            </div>
+          {/* Lent / Borrowed totals */}
+          <div className="pt-3 border-t border-line-faint">
             <div className="grid grid-cols-2 gap-3 text-xs tabular-nums">
               <div className="flex flex-col">
                 <span className="text-[11px] text-ink-faint">Total lent</span>
@@ -390,6 +529,22 @@ export default function DebtsSection({ planning, currency }) {
               </>
             )}
 
+            {activeTab === "contacts" && debts.contacts.length >= 2 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMergeSource("");
+                  setMergeTarget("");
+                  setMergeModalOpen(true);
+                }}
+                className="px-3 py-1.5 rounded-lg bg-surface hover:bg-surface-hover border border-line-subtle text-xs text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1 cursor-pointer transition-colors"
+                title="Merge duplicate contacts"
+              >
+                <BiGitMerge size={14} />
+                <span>Merge</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleAddNewDebt}
@@ -401,6 +556,39 @@ export default function DebtsSection({ planning, currency }) {
           </div>
         </div>
 
+        {/* Summary Strip: Total owed to you / Total you owe / Net position */}
+        {activeTab === "contacts" && debts.contacts.length > 0 && (
+          <div className="grid grid-cols-3 divide-x divide-line-faint border-b border-line-faint bg-surface/40 text-xs tabular-nums">
+            <div className="px-4 py-2.5 flex flex-col gap-0.5">
+              <span className="text-[11px] text-ink-faint">Total owed to you</span>
+              <span className="text-sm font-medium text-green-100">
+                +{cFormat(debts.totalOwedToYou, { currency, decimals: 0 })}
+              </span>
+            </div>
+            <div className="px-4 py-2.5 flex flex-col gap-0.5">
+              <span className="text-[11px] text-ink-faint">Total you owe</span>
+              <span className="text-sm font-medium text-red-100">
+                -{cFormat(debts.totalYouOwe, { currency, decimals: 0 })}
+              </span>
+            </div>
+            <div className="px-4 py-2.5 flex flex-col gap-0.5">
+              <span className="text-[11px] text-ink-faint">Net position</span>
+              <span
+                className={`text-sm font-medium ${
+                  debts.netBalance > 0
+                    ? "text-green-100"
+                    : debts.netBalance < 0
+                    ? "text-red-100"
+                    : "text-ink-primary"
+                }`}
+              >
+                {debts.netBalance > 0 ? "+" : debts.netBalance < 0 ? "-" : ""}
+                {cFormat(Math.abs(debts.netBalance), { currency, decimals: 0 })}
+              </span>
+            </div>
+          </div>
+        )}
+
         {activeTab === "contacts" ? (
           filteredContacts.length === 0 ? (
             <div className="py-14 text-center text-sm text-ink-subtle">
@@ -408,78 +596,34 @@ export default function DebtsSection({ planning, currency }) {
             </div>
           ) : (
             <div className="flex flex-col divide-y divide-line-faint">
-              {filteredContacts.map((contact) => {
-                const isOwed = contact.balance > 0;
-                const isOwes = contact.balance < 0;
-                const isSettled = contact.balance === 0;
+              {activeContacts.map(renderContactRow)}
 
-                return (
-                  <div
-                    key={contact.name}
-                    className="group px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-surface-hover/45 transition-colors"
-                  >
-                    <button
-                      type="button"
-                      className="flex items-center gap-3 min-w-0 cursor-pointer grow text-left"
-                      onClick={() => openContactDrawer(contact)}
-                    >
-                      <div className="w-9 h-9 rounded-full bg-tint text-ink-secondary flex items-center justify-center shrink-0">
-                        <BiUser size={16} />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-sm font-medium text-ink-primary truncate">
-                          {contact.name}
-                        </div>
-                        <div className="text-[11px] text-ink-subtle flex items-center gap-2 mt-0.5 tabular-nums">
-                          <span>Lent {cFormat(contact.lent, { currency, decimals: 0 })}</span>
-                          <span className="text-ink-faint">•</span>
-                          <span>Borrowed {cFormat(contact.borrowed, { currency, decimals: 0 })}</span>
-                        </div>
-                      </div>
-                    </button>
-
-                    <div className="flex items-center gap-3 shrink-0">
-                      {/* Quiet hover actions so names & balances stay calm */}
-                      <div className="hidden sm:flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button
-                          type="button"
-                          onClick={() => handleCopySettlementSummary(contact)}
-                          title="Copy settlement summary"
-                          className="p-1.5 hover:bg-surface-elevated text-ink-muted hover:text-ink-primary rounded-lg cursor-pointer transition-colors"
-                        >
-                          <BiCopy size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openRepayForContact(contact)}
-                          className="px-2.5 py-1 bg-surface-elevated hover:bg-tint-hover border border-line-subtle text-ink-primary text-[11px] rounded-lg font-medium cursor-pointer transition-colors"
-                        >
-                          Settle
-                        </button>
-                      </div>
-
-                      <div className="text-right tabular-nums min-w-[82px]">
-                        <div
-                          className={`text-sm font-medium ${
-                            isOwed
-                              ? "text-green-100"
-                              : isOwes
-                              ? "text-red-100"
-                              : "text-ink-subtle"
-                          }`}
-                        >
-                          {isOwed ? `+${cFormat(contact.balance, { currency, decimals: 0 })}` : ""}
-                          {isOwes ? `-${cFormat(Math.abs(contact.balance), { currency, decimals: 0 })}` : ""}
-                          {isSettled ? "Settled" : ""}
-                        </div>
-                        <span className="text-[11px] text-ink-faint block">
-                          {isOwed ? "Owes you" : isOwes ? "You owe" : "No balance"}
+              {settledContacts.length > 0 && (
+                <>
+                  {statusFilter === "settled" ? (
+                    settledContacts.map(renderContactRow)
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setShowSettled((prev) => !prev)}
+                        className="w-full px-5 py-2.5 flex items-center justify-between text-xs text-ink-subtle hover:text-ink-primary hover:bg-surface-hover/35 transition-colors cursor-pointer"
+                      >
+                        <span>
+                          Settled contacts ({settledContacts.length})
                         </span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+                        <BiChevronDown
+                          size={15}
+                          className={`transition-transform duration-150 ${
+                            showSettled ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+                      {showSettled && settledContacts.map(renderContactRow)}
+                    </>
+                  )}
+                </>
+              )}
 
               {/* Quiet UPI reminder setting tucked cleanly into footer */}
               <div className="px-5 py-3 bg-surface/40 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-faint">
@@ -558,6 +702,64 @@ export default function DebtsSection({ planning, currency }) {
           </div>
         )}
       </div>
+
+      {/* Merge Duplicate Contacts Modal */}
+      <Modal
+        isOpen={mergeModalOpen}
+        onClose={() => setMergeModalOpen(false)}
+        title="Merge Duplicate Contacts"
+        subtitle="Combine all split transactions from one contact into another."
+        maxWidth="max-w-md"
+      >
+        <form onSubmit={handleMergeContacts} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs text-ink-subtle">Merge from (will be removed)</label>
+            <Dropdown
+              ariaLabel="Source contact to merge"
+              placeholder="Select duplicate contact"
+              options={debts.contacts.map((c) => ({
+                key: c.name,
+                name: `${c.name} (${c.transactionCount || c.transactions?.length || 0} txns)`,
+              }))}
+              value={mergeSource}
+              onChange={(opt) => setMergeSource(opt.key)}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs text-ink-subtle">Merge into (kept)</label>
+            <Dropdown
+              ariaLabel="Target contact to keep"
+              placeholder="Select target contact"
+              options={debts.contacts
+                .filter((c) => c.name !== mergeSource)
+                .map((c) => ({
+                  key: c.name,
+                  name: `${c.name} (${c.transactionCount || c.transactions?.length || 0} txns)`,
+                }))}
+              value={mergeTarget}
+              onChange={(opt) => setMergeTarget(opt.key)}
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setMergeModalOpen(false)}
+              className="px-4 py-2 rounded-full text-sm bg-surface-elevated text-ink-body hover:bg-surface-hover cursor-pointer transition-all"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={!mergeSource || !mergeTarget || mergeContacts.isPending}
+              className="px-5 py-2 rounded-full text-sm font-medium bg-cta text-cta-ink hover:bg-cta-hover cursor-pointer transition-all disabled:opacity-50"
+            >
+              {mergeContacts.isPending ? "Merging..." : "Merge Contacts"}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Record Repayment Modal */}
       <Modal

@@ -1,6 +1,8 @@
 import { RecurringItemEntity } from "../domain/entities.js";
 import { NotFoundError, ValidationError } from "../domain/errors.js";
 
+const roundMoney = (val) => Math.round((Number(val) || 0) * 100) / 100;
+
 const VALID_FREQUENCIES = new Set([
   "weekly",
   "biweekly",
@@ -445,8 +447,9 @@ export class PlanningService {
           r.type === "income" && r.next_due_date.startsWith(currentMonthKey)
       )
       .reduce((s, r) => s + r.amount, 0);
-    const overdueCount = activeRecurring.filter((r) => r.days_until_due < 0).length;
-    const dueSoonCount = activeRecurring.filter(
+    const activeExpenseBills = activeRecurring.filter((r) => r.type === "expense");
+    const overdueCount = activeExpenseBills.filter((r) => r.days_until_due < 0).length;
+    const dueSoonCount = activeExpenseBills.filter(
       (r) => r.days_until_due >= 0 && r.days_until_due <= 7
     ).length;
 
@@ -593,6 +596,7 @@ export class PlanningService {
           person,
           lent: 0,
           borrowed: 0,
+          repaid: 0,
           settled: 0,
           balance: 0,
           transactionCount: 0,
@@ -657,24 +661,46 @@ export class PlanningService {
         }
       } else if (splitType === "settlement") {
         totalSettled += tx.amount;
+        pEntry.repaid += tx.amount;
         pEntry.settled += tx.amount;
         pEntry.balance -= tx.amount;
       }
     }
 
     const debtsByPerson = Array.from(personMap.values())
-      .map((p) => ({
-        ...p,
-        status:
-          p.balance > 0 ? "owes_you" : p.balance < 0 ? "you_owe" : "settled",
-      }))
+      .map((p) => {
+        const balance = roundMoney(p.lent - p.borrowed - p.repaid);
+        return {
+          ...p,
+          lent: roundMoney(p.lent),
+          borrowed: roundMoney(p.borrowed),
+          repaid: roundMoney(p.repaid),
+          settled: roundMoney(p.settled),
+          balance,
+          status:
+            balance > 0 ? "owes_you" : balance < 0 ? "you_owe" : "settled",
+        };
+      })
       .sort((a, b) => Math.abs(b.balance) - Math.abs(a.balance));
 
+    const totalOwedToYou = roundMoney(
+      debtsByPerson.reduce((sum, p) => sum + (p.balance > 0 ? p.balance : 0), 0)
+    );
+    const totalYouOwe = roundMoney(
+      debtsByPerson.reduce((sum, p) => sum + (p.balance < 0 ? Math.abs(p.balance) : 0), 0)
+    );
+    const owedToYouCount = debtsByPerson.filter((p) => p.balance > 0).length;
+    const youOweCount = debtsByPerson.filter((p) => p.balance < 0).length;
+
     const debtsSummary = {
-      totalLent,
-      totalBorrowed,
-      totalSettled,
-      netBalance: totalLent - totalBorrowed,
+      totalLent: roundMoney(totalLent),
+      totalBorrowed: roundMoney(totalBorrowed),
+      totalSettled: roundMoney(totalSettled),
+      totalOwedToYou,
+      totalYouOwe,
+      owedToYouCount,
+      youOweCount,
+      netBalance: roundMoney(totalOwedToYou - totalYouOwe),
       contactsCount: debtsByPerson.length,
       byPerson: debtsByPerson,
       contacts: debtsByPerson.map((p) => ({
@@ -763,6 +789,48 @@ export class PlanningService {
       processedCount: processed.length,
       items: processed,
     };
+  }
+
+  async mergeDebtContacts(userId, { sourcePerson, targetPerson } = {}) {
+    const source = String(sourcePerson || "").trim();
+    const target = String(targetPerson || "").trim();
+    if (!source || !target) {
+      throw new ValidationError("Both source and target contact names are required");
+    }
+    if (source.toLowerCase() === target.toLowerCase()) {
+      throw new ValidationError("Source and target contacts must be different");
+    }
+
+    const allUserTxns = await this.transactionRepo.findInDateRange(
+      userId,
+      null,
+      null,
+      null
+    );
+    const sourceLower = source.toLowerCase();
+    let merged = 0;
+
+    for (const tx of allUserTxns || []) {
+      const meta = tx.meta || tx.transaction || {};
+      const isSplit = Boolean(meta.is_split ?? tx.is_split);
+      const person = String(meta.split_person || tx.split_person || "").trim();
+      if (!isSplit || !person || person.toLowerCase() !== sourceLower) continue;
+
+      const nextMeta = {
+        ...meta,
+        is_split: true,
+        split_person: target,
+      };
+      await this.transactionRepo.update(tx.id, userId, {
+        type: tx.type,
+        amount: tx.amount,
+        created_at: tx.createdAt || tx.created_at,
+        transaction: nextMeta,
+      });
+      merged += 1;
+    }
+
+    return { merged, sourcePerson: source, targetPerson: target };
   }
 
   async recordDebtRepayment(userId, body) {

@@ -257,6 +257,11 @@ export function usePlanningMutations() {
     onSuccess: invalidateWithTransactions,
   });
 
+  const mergeContacts = useMutation({
+    mutationFn: (payload) => PlanningApi.mergeContacts(payload),
+    onSuccess: invalidateWithTransactions,
+  });
+
   return {
     updatePlan,
     createGoal,
@@ -268,6 +273,7 @@ export function usePlanningMutations() {
     processAllDueRecurring,
     deleteRecurring,
     recordRepayment,
+    mergeContacts,
   };
 }
 

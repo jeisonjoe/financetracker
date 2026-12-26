@@ -18,9 +18,8 @@ export default function ContactDetailPane({
 
   const lentAmt = Number(contact.lent) || 0;
   const borrowedAmt = Number(contact.borrowed) || 0;
+  const repaidAmt = Number(contact.repaid) || 0;
   const netAmt = Number(contact.balance) || 0;
-  const pairTotal = lentAmt + borrowedAmt;
-  const lentPct = pairTotal > 0 ? Math.round((lentAmt / pairTotal) * 100) : 50;
 
   return (
     <div className="flex flex-col gap-5 pb-4">
@@ -81,23 +80,22 @@ export default function ContactDetailPane({
         </button>
       </div>
 
-      {/* Two-Sided Comparison Bar */}
-      <div className="p-3.5 bg-surface-elevated/60 rounded-xl border border-line-faint flex flex-col gap-2">
-        <div className="flex items-center justify-between text-xs tabular-nums">
-          <span className="text-green-100">
-            You lent {cFormat(lentAmt, { currency, decimals: 0 })}
-          </span>
-          <span className="text-red-100">
-            They lent {cFormat(borrowedAmt, { currency, decimals: 0 })}
-          </span>
-        </div>
-        {pairTotal > 0 && (
-          <div className="w-full h-1.5 rounded-full bg-red-10/60 overflow-hidden flex">
-            <div
-              className="h-full bg-green-100/80 transition-all"
-              style={{ width: `${lentPct}%` }}
-            />
-          </div>
+      {/* Quiet lent / borrowed / repaid breakdown */}
+      <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums text-ink-subtle px-0.5">
+        <span className="text-green-100">
+          Lent {cFormat(lentAmt, { currency, decimals: 0 })}
+        </span>
+        <span className="text-ink-faint">·</span>
+        <span className="text-red-100">
+          Borrowed {cFormat(borrowedAmt, { currency, decimals: 0 })}
+        </span>
+        {repaidAmt > 0 && (
+          <>
+            <span className="text-ink-faint">·</span>
+            <span className="text-info-100">
+              Repaid {cFormat(repaidAmt, { currency, decimals: 0 })}
+            </span>
+          </>
         )}
       </div>
 
