@@ -698,15 +698,15 @@ export default function BudgetsPage() {
                                 className="flex flex-col gap-1.5 p-2 bg-surface-elevated/40 rounded-xl border border-line-faint"
                               >
                                 <div className="flex items-center justify-between gap-2 text-xs">
-                                  <div className="flex items-center gap-1.5 min-w-0">
+                                  <div className="flex items-center gap-2 min-w-0">
                                     <span
                                       className="w-1.5 h-1.5 rounded-full shrink-0"
                                       style={{ backgroundColor: hex }}
                                     />
-                                    <span className="truncate text-ink-body font-medium">
+                                    <span className="truncate text-xs leading-none text-ink-body font-medium">
                                       {sub.name}
                                     </span>
-                                    <span className="text-[11px] text-ink-subtle tabular-nums">
+                                    <span className="text-xs leading-none text-ink-subtle tabular-nums shrink-0">
                                       {cFormat(subSpent, { currency })}
                                     </span>
                                   </div>
