@@ -116,14 +116,14 @@ export function AmbientHeroBackdrop() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[760px] overflow-hidden"
+      className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[920px] overflow-hidden"
     >
       {/* Restrained hairline grid */}
       <div
-        className="absolute inset-0 opacity-[0.35]"
+        className="absolute inset-0 opacity-[0.42]"
         style={{
           backgroundImage:
-            "linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px)",
+            "linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px)",
           backgroundSize: "72px 72px",
           maskImage:
             "radial-gradient(ellipse 75% 65% at 50% 25%, #000 30%, transparent 100%)",
@@ -131,12 +131,20 @@ export function AmbientHeroBackdrop() {
             "radial-gradient(ellipse 75% 65% at 50% 25%, #000 30%, transparent 100%)",
         }}
       />
-      {/* Very soft matte neutral-slate radial lift */}
+      {/* Soft radial gradient glow */}
       <div
-        className="absolute left-1/2 top-[-140px] h-[540px] w-[900px] -translate-x-1/2 rounded-full"
+        className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse at center, rgba(255,255,255,0.055) 0%, rgba(125,148,180,0.025) 45%, transparent 72%)",
+            "radial-gradient(ellipse 52% 38% at 50% 10%, rgba(255,255,255,0.085) 0%, rgba(125,148,180,0.045) 42%, transparent 72%), radial-gradient(ellipse 40% 34% at 32% 48%, rgba(74,222,128,0.09) 0%, transparent 70%), radial-gradient(ellipse 42% 36% at 68% 46%, rgba(96,138,196,0.11) 0%, transparent 70%)",
+          filter: "blur(24px)",
+        }}
+      />
+      {/* Smooth fade into obsidian */}
+      <div
+        className="absolute inset-x-0 bottom-0 h-44"
+        style={{
+          background: "linear-gradient(to bottom, transparent, #0A0A0B)",
         }}
       />
     </div>

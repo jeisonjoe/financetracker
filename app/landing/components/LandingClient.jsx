@@ -194,10 +194,10 @@ export default function LandingClient() {
 
         <main className="relative">
           {/* 2. Hero Section */}
-          <section className="relative px-5 pb-20 pt-16 sm:px-8 sm:pt-24 lg:pb-28">
+          <section className="relative isolate px-5 pb-20 pt-16 sm:px-8 sm:pt-24 lg:pb-28">
             <AmbientHeroBackdrop />
 
-            <div className="mx-auto flex max-w-[820px] flex-col items-center text-center">
+            <div className="relative z-10 mx-auto flex max-w-[820px] flex-col items-center text-center">
               <motion.div
                 initial={prefersReduced ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -254,7 +254,7 @@ export default function LandingClient() {
               initial={prefersReduced ? false : { opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="mt-14 sm:mt-16"
+              className="relative z-10 mt-14 sm:mt-16"
             >
               <HeroProductFrame
                 src="/landing/screenshots/hero-dashboard.png"

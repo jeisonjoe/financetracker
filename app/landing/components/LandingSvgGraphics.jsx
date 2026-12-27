@@ -12,12 +12,12 @@ export function FlowPipelineSvg({ className = "" }) {
     >
       {/* Subtle baseline connectors */}
       <path
-        d="M196 58 H292 C310 58 316 90 336 90 H352"
+        d="M220 58 H292 C310 58 316 90 336 90 H352"
         stroke="rgba(255,255,255,0.12)"
         strokeWidth="1.2"
       />
       <path
-        d="M196 122 H292 C310 122 316 90 336 90 H352"
+        d="M220 122 H292 C310 122 316 90 336 90 H352"
         stroke="rgba(255,255,255,0.12)"
         strokeWidth="1.2"
       />
@@ -33,33 +33,33 @@ export function FlowPipelineSvg({ className = "" }) {
 
       {/* Left Node 1: Bank Statements */}
       <rect
-        x="24"
+        x="16"
         y="30"
-        width="172"
+        width="204"
         height="56"
         rx="12"
         fill="#111113"
         stroke="rgba(255,255,255,0.09)"
       />
-      <rect x="40" y="47" width="22" height="22" rx="6" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.08)" />
-      <path d="M46 54 H56 M46 58 H54 M46 62 H52" stroke="#D4D4D8" strokeWidth="1.2" strokeLinecap="round" />
-      <text x="72" y="55" fill="#F4F4F5" fontSize="12.5" fontWeight="500">Bank Statements</text>
-      <text x="72" y="71" fill="#A1A1AA" fontSize="11">CSV · XLS · Protected PDF</text>
+      <rect x="30" y="47" width="22" height="22" rx="6" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.08)" />
+      <path d="M36 54 H46 M36 58 H44 M36 62 H42" stroke="#D4D4D8" strokeWidth="1.2" strokeLinecap="round" />
+      <text x="62" y="55" fill="#F4F4F5" fontSize="12.5" fontWeight="500">Bank Statements</text>
+      <text x="62" y="71" fill="#A1A1AA" fontSize="10.5">CSV · XLS · Protected PDF</text>
 
       {/* Left Node 2: Google Pay / UPI */}
       <rect
-        x="24"
+        x="16"
         y="94"
-        width="172"
+        width="204"
         height="56"
         rx="12"
         fill="#111113"
         stroke="rgba(255,255,255,0.09)"
       />
-      <rect x="40" y="111" width="22" height="22" rx="6" fill="rgba(125,148,180,0.12)" stroke="rgba(125,148,180,0.22)" />
-      <path d="M47 122 L51 126 L56 118" stroke="#93C5FD" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-      <text x="72" y="119" fill="#F4F4F5" fontSize="12.5" fontWeight="500">UPI &amp; Google Pay</text>
-      <text x="72" y="135" fill="#A1A1AA" fontSize="11">Activity HTML export</text>
+      <rect x="30" y="111" width="22" height="22" rx="6" fill="rgba(125,148,180,0.12)" stroke="rgba(125,148,180,0.22)" />
+      <path d="M37 122 L41 126 L46 118" stroke="#93C5FD" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      <text x="62" y="119" fill="#F4F4F5" fontSize="12.5" fontWeight="500">UPI &amp; Google Pay</text>
+      <text x="62" y="135" fill="#A1A1AA" fontSize="10.5">Activity HTML export</text>
 
       {/* Center Node: Reconcile Engine */}
       <rect
