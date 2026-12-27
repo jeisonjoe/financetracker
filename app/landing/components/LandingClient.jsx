@@ -6,11 +6,14 @@ import { motion, MotionConfig, AnimatePresence, useReducedMotion } from "framer-
 import {
   BiChevronDown,
   BiCommand,
+  BiDesktop,
+  BiDownload,
+  BiFile,
   BiGitBranch,
   BiLockAlt,
   BiReceipt,
   BiRightArrowAlt,
-  BiShield,
+  BiShieldQuarter,
   BiSync,
   BiTransfer,
   BiUserCheck,
@@ -23,9 +26,7 @@ import {
 } from "./LandingMotion";
 import {
   FlowPipelineSvg,
-  MultiAccountMotifSvg,
   StepIconSvg,
-  UpiReconcileSvg,
 } from "./LandingSvgGraphics";
 import FeatureShowcase from "./FeatureShowcase";
 
@@ -107,6 +108,114 @@ const REAL_WORLD_CARDS = [
   },
 ];
 
+const RECONCILE_DEMO_ROWS = [
+  {
+    id: "upi",
+    rawTitle: "UPI/43298102/BLUTOKAI@okhdfc/P2M",
+    rawSub: "Uncategorized · Raw bank text",
+    rawAmount: "−₹420",
+    cleanTitle: "Blue Tokai Coffee",
+    cleanSub: "Food & Dining · Coffee & Cafes",
+    cleanAmount: "−₹420",
+    cleanTag: "Auto-tagged",
+    cleanTone: "neutral",
+  },
+  {
+    id: "transfer",
+    rawTitle: "HDFC SAVINGS → SBI / SIP AUTO",
+    rawSub: "Counted as an expense",
+    rawAmount: "−₹20,000",
+    cleanTitle: "HDFC → Nifty Index SIP",
+    cleanSub: "Self-transfer · Excluded from spend",
+    cleanAmount: "₹20,000",
+    cleanTag: "Excluded",
+    cleanTone: "slate",
+  },
+  {
+    id: "reversal",
+    rawTitle: "REV-UPI/882103 FAILED DEBIT",
+    rawSub: "Double-counted across summary",
+    rawAmount: "+₹1,250",
+    cleanTitle: "Failed UPI reversal",
+    cleanSub: "Netted automatically against outflow",
+    cleanAmount: "₹0 net",
+    cleanTag: "Netted",
+    cleanTone: "emerald",
+  },
+  {
+    id: "split",
+    rawTitle: "TOIT KITCHEN · FULL BILL",
+    rawSub: "Needs separate split app note",
+    rawAmount: "−₹2,400",
+    cleanTitle: "Toit Kitchen",
+    cleanSub: "Your share · ₹1,200 owed by Priya",
+    cleanAmount: "−₹1,200",
+    cleanTag: "Split tracked",
+    cleanTone: "emerald",
+  },
+];
+
+const PORTABILITY_ITEMS = [
+  {
+    icon: BiDesktop,
+    title: "Windows desktop app",
+    description:
+      "Ships as a packaged Electron installer alongside the Next.js web app so you can run FinTrack natively on your machine.",
+  },
+  {
+    icon: BiFile,
+    title: "Protected PDF & UPI import",
+    description:
+      "Parse CSV, Excel (XLS/XLSX), password-protected bank PDFs, and Google Pay Activity HTML exports with reconciliation previews.",
+  },
+  {
+    icon: BiDownload,
+    title: "Spreadsheet exports",
+    description:
+      "Export filtered ledger views anytime to CSV or Excel whenever you want to archive records or share with an accountant.",
+  },
+  {
+    icon: BiShieldQuarter,
+    title: "One-click JSON backup",
+    description:
+      "Download and restore wallets, categories, rules, goals, recurring bills, and transaction history in a single portable file.",
+  },
+];
+
+const SECURITY_PILLARS = [
+  {
+    icon: BiLockAlt,
+    title: "No bank login scraping",
+    description:
+      "FinTrack never asks for net-banking passwords or third-party aggregator tokens. Everything comes from your own statement exports or manual entries.",
+  },
+  {
+    icon: BiDesktop,
+    title: "Local-first storage",
+    description:
+      "Run FinTrack natively with the Windows desktop app or your own database instance. Your financial history stays under your control—not an ad network.",
+  },
+  {
+    icon: BiFile,
+    title: "Protected PDF handling",
+    description:
+      "Password-protected bank statements are decrypted only during import to extract your rows. Statement passwords are never persisted.",
+  },
+  {
+    icon: BiShieldQuarter,
+    title: "Optional AI, full portability",
+    description:
+      "Every core feature works deterministically with zero AI keys required. Export your entire ledger as portable JSON, CSV, or Excel anytime.",
+  },
+];
+
+const QUICK_ADD_EXAMPLES = [
+  { input: "180 iced coffee", result: "Food & Dining · ₹180" },
+  { input: "1200/3 dinner split rahul", result: "Split · ₹400 each" },
+  { input: "+50000 salary", result: "Income · ₹50,000" },
+  { input: "450+120 groceries #home", result: "Groceries · ₹570 · #home" },
+];
+
 const FAQ_ITEMS = [
   {
     q: "Does FinTrack share my bank credentials or sell my data?",
@@ -125,13 +234,26 @@ const FAQ_ITEMS = [
     a: "Not at all. Every core workflow—dashboard analytics, activity ledger, 50/30/20 planning, budgets, categories, and debts—runs deterministically without an AI API key. AI insights are strictly optional.",
   },
   {
-    q: "Can I use FinTrack as a desktop app?",
-    a: "Yes. FinTrack ships as both a responsive Next.js web application and a packaged Electron desktop app for Windows, plus JSON backup and export tools.",
+    q: "How does Salary Cycle mode work?",
+    a: "When you switch the period selector to Salary Cycle, FinTrack anchors your cashflow window and daily spending pace to your latest salary credit instead of forcing a calendar-month reset.",
+  },
+  {
+    q: "How does the Can I Afford It? check calculate safety?",
+    a: "It simulates the purchase against your live liquid balance, upcoming recurring bills due this month, monthly reserve buffer, and remaining category budget to show whether the spend is safe or dips into commitments.",
+  },
+  {
+    q: "How do backups and data migration work?",
+    a: "FinTrack includes a built-in JSON backup endpoint exporting your wallets, categories, rules, plans, goals, recurring items, and transactions—plus one-click restore and CSV/XLSX exports.",
+  },
+  {
+    q: "Can I use FinTrack as a desktop app or with multiple currencies?",
+    a: "Yes. FinTrack ships as both a responsive web app and a packaged Electron desktop app for Windows, and includes currency formatting and conversion utilities across your account settings.",
   },
 ];
 
 export default function LandingClient() {
   const [openFaq, setOpenFaq] = useState(0);
+  const [compareMode, setCompareMode] = useState("reconciled");
   const prefersReduced = useReducedMotion();
 
   return (
@@ -142,10 +264,10 @@ export default function LandingClient() {
           <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-5 sm:px-8">
             <Link
               href="/landing"
-              className="flex items-center gap-2.5 text-[15px] font-medium tracking-[-0.015em] text-[#F4F4F5]"
+              className="group flex items-center gap-2.5 text-[15px] font-medium tracking-[-0.015em] text-[#F4F4F5]"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.12] bg-[#141417]">
-                <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden="true">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.12] bg-[#141417] transition-all duration-200 group-hover:scale-105 group-hover:border-[#4ADE80]/40 group-hover:shadow-[0_0_16px_-4px_rgba(74,222,128,0.4)]">
+                <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4 transition-transform duration-200 group-hover:-rotate-3" aria-hidden="true">
                   <path
                     d="M4 13.5 L8.2 9.3 L11.2 12.1 L16 6.5"
                     stroke="#F4F4F5"
@@ -167,9 +289,13 @@ export default function LandingClient() {
                 <a
                   key={link.href}
                   href={link.href}
-                  className="text-[13.5px] text-[#A1A1AA] transition-colors duration-150 hover:text-[#F4F4F5]"
+                  className="group relative py-1 text-[13.5px] text-[#A1A1AA] transition-colors duration-150 hover:text-[#F4F4F5]"
                 >
                   {link.label}
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-[#4ADE80]/75 transition-transform duration-200 ease-out group-hover:scale-x-100"
+                  />
                 </a>
               ))}
             </nav>
@@ -183,10 +309,10 @@ export default function LandingClient() {
               </Link>
               <Link
                 href="/dashboard"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F4F4F5] px-4 text-[13px] font-medium text-[#09090B] transition-colors duration-150 hover:bg-white"
+                className="group inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F4F4F5] px-4 text-[13px] font-medium text-[#09090B] transition-all duration-150 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_8px_24px_-8px_rgba(255,255,255,0.3)] active:translate-y-0 active:scale-[0.97]"
               >
                 Launch App
-                <BiRightArrowAlt className="text-[16px]" />
+                <BiRightArrowAlt className="text-[16px] transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
             </div>
           </div>
@@ -198,24 +324,87 @@ export default function LandingClient() {
             <AmbientHeroBackdrop />
 
             <div className="relative z-10 mx-auto flex max-w-[820px] flex-col items-center text-center">
-              <motion.div
-                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+              {/* Interactive status pill with calm pulsing emerald halo */}
+              <motion.a
+                href="#features"
+                initial={prefersReduced ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
+                whileHover={prefersReduced ? undefined : { y: -1 }}
+                whileTap={prefersReduced ? undefined : { scale: 0.98 }}
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/[0.09] bg-white/[0.03] px-3.5 py-1 text-[12px] text-[#D4D4D8]"
+                className="group mb-6 inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.03] px-3.5 py-1.5 text-[12px] text-[#D4D4D8] backdrop-blur-sm transition-colors duration-200 hover:border-white/[0.2] hover:bg-white/[0.055]"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-[#4ADE80]" />
-                Personal Finance, Reconciled
-              </motion.div>
+                <span className="relative flex h-2 w-2 items-center justify-center">
+                  {!prefersReduced && (
+                    <motion.span
+                      animate={{ scale: [1, 2.2, 1], opacity: [0.55, 0, 0.55] }}
+                      transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+                      className="absolute inset-0 rounded-full bg-[#4ADE80]"
+                    />
+                  )}
+                  <span className="relative h-1.5 w-1.5 rounded-full bg-[#4ADE80]" />
+                </span>
+                <span>Personal Finance, Reconciled</span>
+                <BiRightArrowAlt className="text-[14px] text-[#A1A1AA] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-[#F4F4F5]" />
+              </motion.a>
 
-              <motion.h1
-                initial={prefersReduced ? false : { opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-                className="text-[38px] font-medium leading-[1.08] tracking-[-0.035em] text-[#F4F4F5] sm:text-[56px] lg:text-[64px]"
-              >
-                See where your money actually goes.
-              </motion.h1>
+              {/* Masked staggered headline reveal + kinetic underline on "actually" */}
+              <h1 className="text-[38px] font-medium leading-[1.08] tracking-[-0.035em] text-[#F4F4F5] sm:text-[56px] lg:text-[64px]">
+                <span className="block overflow-hidden pb-1">
+                  <motion.span
+                    className="block"
+                    initial={
+                      prefersReduced
+                        ? false
+                        : { opacity: 0, y: "65%", filter: "blur(6px)" }
+                    }
+                    animate={{ opacity: 1, y: "0%", filter: "blur(0px)" }}
+                    transition={{
+                      duration: 0.62,
+                      delay: 0.06,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                  >
+                    See where your money
+                  </motion.span>
+                </span>
+                <span className="block overflow-hidden pb-2">
+                  <motion.span
+                    className="block"
+                    initial={
+                      prefersReduced
+                        ? false
+                        : { opacity: 0, y: "65%", filter: "blur(6px)" }
+                    }
+                    animate={{ opacity: 1, y: "0%", filter: "blur(0px)" }}
+                    transition={{
+                      duration: 0.62,
+                      delay: 0.16,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                  >
+                    <span className="relative inline-block">
+                      actually
+                      <motion.span
+                        aria-hidden="true"
+                        initial={prefersReduced ? false : { scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{
+                          duration: 0.65,
+                          delay: 0.58,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                        className="pointer-events-none absolute -bottom-1 left-0 right-0 h-[2.5px] origin-left rounded-full"
+                        style={{
+                          background:
+                            "linear-gradient(90deg, rgba(74,222,128,0.85) 0%, rgba(147,197,253,0.55) 75%, transparent 100%)",
+                        }}
+                      />
+                    </span>{" "}
+                    goes.
+                  </motion.span>
+                </span>
+              </h1>
 
               <motion.p
                 initial={prefersReduced ? false : { opacity: 0, y: 14 }}
@@ -236,14 +425,14 @@ export default function LandingClient() {
               >
                 <Link
                   href="/dashboard"
-                  className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#F4F4F5] px-6 text-[14px] font-medium text-[#09090B] transition-colors duration-150 hover:bg-white"
+                  className="group inline-flex h-11 items-center gap-2 rounded-xl bg-[#F4F4F5] px-6 text-[14px] font-medium text-[#09090B] transition-all duration-150 hover:-translate-y-0.5 hover:bg-white hover:shadow-[0_10px_28px_-10px_rgba(255,255,255,0.35)] active:translate-y-0 active:scale-[0.97]"
                 >
                   Open FinTrack
-                  <BiRightArrowAlt className="text-[18px]" />
+                  <BiRightArrowAlt className="text-[18px] transition-transform duration-200 group-hover:translate-x-1" />
                 </Link>
                 <a
                   href="#features"
-                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/[0.1] bg-[#111113] px-6 text-[14px] font-medium text-[#F4F4F5] transition-colors duration-150 hover:border-white/[0.18] hover:bg-[#17171B]"
+                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/[0.1] bg-[#111113] px-6 text-[14px] font-medium text-[#F4F4F5] transition-all duration-150 hover:-translate-y-0.5 hover:border-white/[0.22] hover:bg-[#19191E] active:translate-y-0 active:scale-[0.97]"
                 >
                   Explore Features
                 </a>
@@ -269,8 +458,8 @@ export default function LandingClient() {
               {VALUE_PILLARS.map((pillar, i) => {
                 const Icon = pillar.icon;
                 return (
-                  <Reveal key={pillar.title} delay={i * 0.05} className="flex flex-col gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.08] bg-[#111113] text-[#D4D4D8]">
+                  <Reveal key={pillar.title} delay={i * 0.05} className="group flex flex-col gap-2.5">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.08] bg-[#111113] text-[#D4D4D8] transition-all duration-200 group-hover:scale-110 group-hover:border-[#4ADE80]/30 group-hover:text-[#4ADE80]">
                       <Icon className="text-[18px]" />
                     </div>
                     <h2 className="text-[14.5px] font-medium text-[#F4F4F5]">
@@ -317,8 +506,23 @@ export default function LandingClient() {
                     due days always in sight.
                   </p>
                 </div>
-                <div className="flex items-end justify-end pt-2">
-                  <MultiAccountMotifSvg className="max-w-[380px]" />
+                <div className="flex items-end justify-center pt-2">
+                  <div className="w-full max-w-[490px] mix-blend-lighten">
+                    <img
+                      src="/landing/accounts-wallet.jpg"
+                      alt="Matte obsidian organizer holding four aligned account cards in obsidian, aluminum, smoked glass, and titanium"
+                      loading="lazy"
+                      decoding="async"
+                      className="block h-auto w-full select-none object-contain"
+                      style={{
+                        filter: "brightness(0.86) contrast(1.16)",
+                        maskImage:
+                          "radial-gradient(ellipse 80% 78% at 50% 54%, #000 58%, transparent 100%)",
+                        WebkitMaskImage:
+                          "radial-gradient(ellipse 80% 78% at 50% 54%, #000 58%, transparent 100%)",
+                      }}
+                    />
+                  </div>
                 </div>
               </Reveal>
 
@@ -446,8 +650,23 @@ export default function LandingClient() {
                     narrations, failed payment reversals, salary-cycle budgets, and
                     splitting dinner with friends. FinTrack handles them natively.
                   </p>
-                  <div className="mt-2 rounded-2xl border border-white/[0.08] bg-[#111113] p-4">
-                    <UpiReconcileSvg />
+                  <div className="mt-2 flex justify-center lg:justify-start">
+                    <div className="w-[240px] mix-blend-lighten sm:w-[270px]">
+                      <img
+                        src="/landing/upi-mobile.jpg"
+                        alt="Minimalist matte obsidian smartphone with frosted glass contactless payment waves"
+                        loading="lazy"
+                        decoding="async"
+                        className="block h-auto w-full select-none object-contain"
+                        style={{
+                          filter: "brightness(0.88) contrast(1.14)",
+                          maskImage:
+                            "radial-gradient(ellipse 88% 88% at 50% 50%, #000 70%, transparent 100%)",
+                          WebkitMaskImage:
+                            "radial-gradient(ellipse 88% 88% at 50% 50%, #000 70%, transparent 100%)",
+                        }}
+                      />
+                    </div>
                   </div>
                 </Reveal>
 
@@ -458,9 +677,9 @@ export default function LandingClient() {
                       <Reveal
                         key={card.title}
                         delay={i * 0.05}
-                        className="flex flex-col gap-3 rounded-2xl border border-white/[0.08] bg-[#111113] p-6 transition-colors duration-200 hover:border-white/[0.15]"
+                        className="group flex flex-col gap-3 rounded-2xl border border-white/[0.08] bg-[#111113] p-6 transition-all duration-200 hover:-translate-y-1 hover:border-white/[0.2] hover:bg-[#151519]"
                       >
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-[#E4E4E7]">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-[#E4E4E7] transition-all duration-200 group-hover:scale-110 group-hover:border-[#4ADE80]/35 group-hover:bg-[#4ADE80]/10 group-hover:text-[#4ADE80]">
                           <Icon className="text-[18px]" />
                         </div>
                         <h3 className="text-[16px] font-medium text-[#F4F4F5]">
@@ -477,34 +696,455 @@ export default function LandingClient() {
             </div>
           </section>
 
-          {/* Security Band */}
+          {/* Insights & AI Spend Analysis Spotlight */}
+          <section className="border-t border-white/[0.06] bg-[#0D0D0F] px-5 py-24 sm:px-8 lg:py-28">
+            <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-10 lg:grid-cols-12">
+              <Reveal className="flex flex-col gap-4 lg:col-span-4">
+                <h2 className="text-[30px] font-medium leading-[1.15] tracking-[-0.028em] text-[#F4F4F5] sm:text-[36px]">
+                  Insights that uncover quiet habits.
+                </h2>
+                <p className="text-[15px] leading-[1.65] text-[#A1A1AA]">
+                  See your top merchants, small-spend leakage under ₹200,
+                  day-of-week patterns, spending heatmaps, and emergency runway
+                  in one clear view.
+                </p>
+                <p className="text-[14px] leading-[1.6] text-[#71717A]">
+                  Core analytics run deterministically on your ledger. Optional
+                  AI spend analysis and natural-language Q&amp;A work with your
+                  own key whenever you want them.
+                </p>
+                <ul className="flex flex-col gap-2.5 pt-2 text-[14px] text-[#D4D4D8]">
+                  <li className="flex items-center gap-2.5">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#4ADE80]/80" />
+                    Top merchants with visit frequency and average ticket
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#4ADE80]/80" />
+                    Micro-spend leakage summary and frequent spots
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#4ADE80]/80" />
+                    Day-of-week profile, tag breakdown, and runway chart
+                  </li>
+                </ul>
+              </Reveal>
+
+              <Reveal delay={0.08} className="lg:col-span-8">
+                <WindowFrame
+                  src="/landing/screenshots/insights-overview.png"
+                  alt="FinTrack Insights page showing top merchants, frequency bar chart, and small-spend leakage"
+                  label="fintrack.local/dashboard/insights"
+                />
+              </Reveal>
+            </div>
+          </section>
+
+          {/* Quick Add & Can I Afford It? Strip */}
+          <section className="px-5 py-24 sm:px-8 lg:py-28">
+            <div className="mx-auto max-w-[1200px]">
+              <Reveal className="mx-auto mb-12 max-w-[600px] text-center">
+                <h2 className="text-[30px] font-medium leading-[1.15] tracking-[-0.028em] text-[#F4F4F5] sm:text-[38px]">
+                  Fast entry when you spend. Clarity before you do.
+                </h2>
+              </Reveal>
+
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                <Reveal className="flex flex-col justify-between gap-6 rounded-2xl border border-white/[0.08] bg-[#111113] p-6 sm:p-8">
+                  <div>
+                    <h3 className="text-[20px] font-medium tracking-[-0.015em] text-[#F4F4F5]">
+                      Natural-language Quick Add (⌘K)
+                    </h3>
+                    <p className="mt-2 text-[14.5px] leading-[1.6] text-[#A1A1AA]">
+                      Type inline math, splits, tags, and descriptions from
+                      anywhere in FinTrack. Amounts, categories, and split
+                      entries are parsed automatically.
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    {QUICK_ADD_EXAMPLES.map((ex) => (
+                      <div
+                        key={ex.input}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#0A0A0B] px-3.5 py-2.5 text-[13px] transition-all duration-150 hover:translate-x-1 hover:border-white/[0.14] hover:bg-[#141418]"
+                      >
+                        <span className="truncate text-[#F4F4F5]">
+                          {ex.input}
+                        </span>
+                        <span className="shrink-0 text-[#A1A1AA] tabular-nums">
+                          {ex.result}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </Reveal>
+
+                <Reveal
+                  delay={0.08}
+                  className="flex flex-col justify-between gap-6 rounded-2xl border border-white/[0.08] bg-[#111113] p-6 sm:p-8"
+                >
+                  <div>
+                    <h3 className="text-[20px] font-medium tracking-[-0.015em] text-[#F4F4F5]">
+                      Can I Afford It? simulation
+                    </h3>
+                    <p className="mt-2 text-[14.5px] leading-[1.6] text-[#A1A1AA]">
+                      Test a purchase before making it. FinTrack checks your
+                      liquid balance against upcoming fixed bills, reserve
+                      buffers, and your daily spending allowance.
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-3 rounded-xl border border-white/[0.06] bg-[#0A0A0B] p-4">
+                    <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+                      <span className="text-[13px] text-[#A1A1AA]">
+                        Test purchase
+                      </span>
+                      <span className="text-[18px] font-medium text-[#F4F4F5] tabular-nums">
+                        ₹5,000
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 text-[13px]">
+                      <div>
+                        <p className="text-[#71717A]">Liquid after bills</p>
+                        <p className="mt-0.5 font-medium text-[#F4F4F5] tabular-nums">
+                          ₹1,43,971
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[#71717A]">Updated daily pace</p>
+                        <p className="mt-0.5 font-medium text-[#F4F4F5] tabular-nums">
+                          ₹1,854/day
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between rounded-lg bg-[#4ADE80]/[0.08] px-3 py-2 text-[12.5px] text-[#4ADE80]">
+                      <span>Safe to spend</span>
+                      <span className="tabular-nums">Bills covered</span>
+                    </div>
+                  </div>
+                </Reveal>
+              </div>
+            </div>
+          </section>
+
+          {/* Interactive Storytelling: Raw Bank Export vs True Spending */}
+          <section className="border-t border-white/[0.06] bg-[#0D0D0F] px-5 py-24 sm:px-8 lg:py-28">
+            <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-12 lg:grid-cols-12">
+              {/* Left Narrative Column */}
+              <Reveal className="flex flex-col gap-6 lg:col-span-5">
+                <h2 className="text-[30px] font-medium leading-[1.14] tracking-[-0.03em] text-[#F4F4F5] sm:text-[38px]">
+                  Your bank statement says{" "}
+                  <span className="text-[#D97777] tabular-nums">₹22,820</span>.
+                  You actually spent{" "}
+                  <span className="text-[#4ADE80] tabular-nums">₹1,620</span>.
+                </h2>
+                <p className="text-[15px] leading-[1.65] text-[#A1A1AA]">
+                  One ordinary weekend—a coffee, a SIP transfer, a failed
+                  payment, and dinner with a friend—looks wildly inflated inside
+                  a raw bank export.
+                </p>
+
+                {/* Instant "aha!" math breakdown */}
+                <div className="flex flex-col divide-y divide-white/[0.06] rounded-2xl border border-white/[0.08] bg-[#111113]">
+                  {[
+                    {
+                      delta: "−₹20,000",
+                      tone: "text-[#93C5FD]",
+                      text: "Moving money to your own SIP isn’t an expense.",
+                    },
+                    {
+                      delta: "−₹1,200",
+                      tone: "text-[#4ADE80]",
+                      text: "Priya’s half of dinner isn’t your spending.",
+                    },
+                    {
+                      delta: "₹0 net",
+                      tone: "text-[#D4D4D8]",
+                      text: "A failed UPI debit and its refund cancel out.",
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.delta}
+                      className="flex items-center gap-4 px-5 py-4"
+                    >
+                      <span
+                        className={`w-[78px] shrink-0 text-[14px] font-medium tabular-nums ${item.tone}`}
+                      >
+                        {item.delta}
+                      </span>
+                      <span className="text-[13.5px] leading-[1.5] text-[#A1A1AA]">
+                        {item.text}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <p className="text-[13.5px] leading-[1.6] text-[#7C7C88]">
+                  No spreadsheets. No manual cleanup. Just the number that’s
+                  actually true.
+                </p>
+              </Reveal>
+
+              {/* Right Interactive Proof Column */}
+              <Reveal delay={0.08} className="lg:col-span-7">
+                <div className="mb-5 flex items-center justify-between gap-4">
+                  <div
+                    role="tablist"
+                    aria-label="Compare raw statement vs reconciled ledger"
+                    className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-[#111113] p-1"
+                  >
+                    {[
+                      { key: "raw", label: "Raw statement" },
+                      { key: "reconciled", label: "With FinTrack" },
+                    ].map((tab) => {
+                      const active = compareMode === tab.key;
+                      return (
+                        <button
+                          key={tab.key}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setCompareMode(tab.key)}
+                          className={`relative rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
+                            active
+                              ? "text-[#09090B]"
+                              : "text-[#A1A1AA] hover:text-[#F4F4F5]"
+                          }`}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="compare-mode-pill"
+                              transition={{
+                                type: "spring",
+                                stiffness: prefersReduced ? 1000 : 420,
+                                damping: 36,
+                              }}
+                              className="absolute inset-0 rounded-full bg-[#F4F4F5]"
+                            />
+                          )}
+                          <span className="relative z-10">{tab.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <span className="hidden text-[12.5px] text-[#71717A] sm:inline">
+                    4 sample entries
+                  </span>
+                </div>
+
+                <div className="overflow-hidden rounded-2xl border border-white/[0.09] bg-[#111113]">
+                  {/* Summary header */}
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.07] bg-[#141418] px-6 py-5">
+                    <div>
+                      <p className="text-[12.5px] text-[#A1A1AA]">
+                        {compareMode === "raw"
+                          ? "Reported outflow (inflated)"
+                          : "True personal spending"}
+                      </p>
+                      <p
+                        className={`mt-1 text-[30px] font-medium tracking-[-0.025em] tabular-nums transition-colors duration-200 ${
+                          compareMode === "raw"
+                            ? "text-[#D97777]"
+                            : "text-[#F4F4F5]"
+                        }`}
+                      >
+                        {compareMode === "raw" ? "₹22,820" : "₹1,620"}
+                      </p>
+                    </div>
+                    <span
+                      className={`rounded-full px-3 py-1 text-[12px] font-medium transition-colors duration-200 ${
+                        compareMode === "raw"
+                          ? "bg-[#D97777]/12 text-[#D97777]"
+                          : "bg-[#4ADE80]/12 text-[#4ADE80]"
+                      }`}
+                    >
+                      {compareMode === "raw"
+                        ? "₹21,200 overstated"
+                        : "Reconciled cleanly"}
+                    </span>
+                  </div>
+
+                  {/* Morphing transaction list */}
+                  <div className="divide-y divide-white/[0.06]">
+                    {RECONCILE_DEMO_ROWS.map((row) => {
+                      const isRaw = compareMode === "raw";
+                      const tagClass =
+                        row.cleanTone === "slate"
+                          ? "bg-[#38BDF8]/10 text-[#93C5FD]"
+                          : row.cleanTone === "emerald"
+                          ? "bg-[#4ADE80]/10 text-[#4ADE80]"
+                          : "bg-white/[0.06] text-[#D4D4D8]";
+
+                      return (
+                        <div
+                          key={row.id}
+                          className={`flex flex-wrap items-center justify-between gap-3 px-6 py-4 transition-opacity duration-200 ${
+                            !isRaw && row.id === "transfer" ? "opacity-60" : "opacity-100"
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p
+                              className={`truncate text-[14px] font-medium transition-colors duration-200 ${
+                                isRaw ? "text-[#A1A1AA]" : "text-[#F4F4F5]"
+                              }`}
+                            >
+                              {isRaw ? row.rawTitle : row.cleanTitle}
+                            </p>
+                            <p className="mt-0.5 text-[12.5px] text-[#7C7C88]">
+                              {isRaw ? row.rawSub : row.cleanSub}
+                            </p>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-3">
+                            {!isRaw && (
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-[11.5px] font-medium ${tagClass}`}
+                              >
+                                {row.cleanTag}
+                              </span>
+                            )}
+                            <span
+                              className={`min-w-[78px] text-right text-[14px] font-medium tabular-nums ${
+                                !isRaw && row.id === "transfer"
+                                  ? "text-[#7C7C88] line-through"
+                                  : isRaw
+                                  ? "text-[#A1A1AA]"
+                                  : "text-[#F4F4F5]"
+                              }`}
+                            >
+                              {isRaw ? row.rawAmount : row.cleanAmount}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </Reveal>
+            </div>
+          </section>
+
+              {/* Desktop & Data Portability Band */}
+          <section className="px-5 py-24 sm:px-8 lg:py-28">
+            <div className="mx-auto max-w-[1200px]">
+              <div className="mb-12 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+                <Reveal className="lg:col-span-7">
+                  <h2 className="text-[30px] font-medium leading-[1.15] tracking-[-0.028em] text-[#F4F4F5] sm:text-[38px]">
+                    Desktop ready. Completely portable.
+                  </h2>
+                  <p className="mt-3 max-w-[520px] text-[15px] leading-[1.65] text-[#A1A1AA]">
+                    Run locally, bring your own bank files, and export your full
+                    ledger whenever you choose.
+                  </p>
+                </Reveal>
+                <Reveal delay={0.08} className="flex justify-center lg:col-span-5 lg:justify-end">
+                  <div className="w-[260px] mix-blend-lighten sm:w-[300px]">
+                    <img
+                      src="/landing/portability-docs.jpg"
+                      alt="Stacked frosted glass and obsidian statement sheets above a brushed metal folder"
+                      loading="lazy"
+                      decoding="async"
+                      className="block h-auto w-full select-none object-contain"
+                      style={{
+                        filter: "brightness(0.86) contrast(1.16)",
+                        maskImage:
+                          "radial-gradient(ellipse 74% 72% at 50% 50%, #000 58%, transparent 100%)",
+                        WebkitMaskImage:
+                          "radial-gradient(ellipse 74% 72% at 50% 50%, #000 58%, transparent 100%)",
+                      }}
+                    />
+                  </div>
+                </Reveal>
+              </div>
+
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {PORTABILITY_ITEMS.map((item, i) => {
+                  const Icon = item.icon;
+                  return (
+                    <Reveal
+                      key={item.title}
+                      delay={i * 0.05}
+                      className="group flex flex-col gap-3 rounded-2xl border border-white/[0.08] bg-[#111113] p-6 transition-all duration-200 hover:-translate-y-1 hover:border-white/[0.2] hover:bg-[#151519]"
+                    >
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-[#E4E4E7] transition-all duration-200 group-hover:scale-110 group-hover:border-[#4ADE80]/35 group-hover:bg-[#4ADE80]/10 group-hover:text-[#4ADE80]">
+                        <Icon className="text-[18px]" />
+                      </div>
+                      <h3 className="text-[15.5px] font-medium text-[#F4F4F5]">
+                        {item.title}
+                      </h3>
+                      <p className="text-[13.5px] leading-[1.6] text-[#A1A1AA]">
+                        {item.description}
+                      </p>
+                    </Reveal>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* Security & Privacy Section */}
           <section
             id="security"
-            className="scroll-mt-20 border-y border-white/[0.06] bg-[#0D0D0F] px-5 py-16 sm:px-8"
+            className="scroll-mt-20 border-y border-white/[0.06] bg-[#0D0D0F] px-5 py-24 sm:px-8 lg:py-28"
           >
-            <div className="mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-              <div className="flex items-start gap-4">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.1] bg-[#141417] text-[#4ADE80]">
-                  <BiShield className="text-[22px]" />
+            <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-12 lg:grid-cols-12">
+              <Reveal className="flex flex-col items-start gap-5 lg:col-span-5">
+                <div className="w-[148px] mix-blend-lighten sm:w-[172px]">
+                  <img
+                    src="/landing/security-vault.jpg"
+                    alt="Minimalist matte obsidian and frosted glass security padlock"
+                    loading="lazy"
+                    decoding="async"
+                    className="block h-auto w-full select-none object-contain"
+                    style={{
+                      filter: "brightness(0.86) contrast(1.16)",
+                      maskImage:
+                        "radial-gradient(ellipse 76% 76% at 50% 50%, #000 58%, transparent 100%)",
+                      WebkitMaskImage:
+                        "radial-gradient(ellipse 76% 76% at 50% 50%, #000 58%, transparent 100%)",
+                    }}
+                  />
                 </div>
-                <div>
-                  <h2 className="text-[20px] font-medium tracking-[-0.015em] text-[#F4F4F5]">
-                    Your ledger stays yours.
-                  </h2>
-                  <p className="mt-1.5 max-w-[560px] text-[14.5px] leading-[1.6] text-[#A1A1AA]">
-                    Password-protected PDFs are parsed locally with your session,
-                    full JSON backups can be exported anytime, and no third-party
-                    bank login aggregators are ever required.
-                  </p>
+                <h2 className="text-[30px] font-medium leading-[1.15] tracking-[-0.028em] text-[#F4F4F5] sm:text-[38px]">
+                  Your ledger stays yours.
+                </h2>
+                <p className="max-w-[460px] text-[15px] leading-[1.65] text-[#A1A1AA]">
+                  Most free finance apps monetize your spending habits through
+                  loan upsells, credit-card ads, or silent data sharing.
+                  FinTrack is built the opposite way: private by architecture,
+                  transparent in how your files are processed, and portable
+                  whenever you want to leave.
+                </p>
+                <div className="pt-1">
+                  <Link
+                    href="/dashboard"
+                    className="group inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/[0.12] bg-[#141417] px-5 text-[13.5px] font-medium text-[#F4F4F5] transition-colors hover:border-white/[0.2] hover:bg-[#1A1A1F]"
+                  >
+                    Open Workspace
+                    <BiRightArrowAlt className="text-[16px] transition-transform duration-150 group-hover:translate-x-0.5" />
+                  </Link>
                 </div>
+              </Reveal>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
+                {SECURITY_PILLARS.map((item, i) => {
+                  const Icon = item.icon;
+                  return (
+                    <Reveal
+                      key={item.title}
+                      delay={i * 0.05}
+                      className="group flex flex-col gap-3 rounded-2xl border border-white/[0.08] bg-[#111113] p-6 transition-all duration-200 hover:-translate-y-1 hover:border-white/[0.2] hover:bg-[#151519]"
+                    >
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.08] bg-[#141417] text-[#4ADE80] transition-transform duration-200 group-hover:scale-110">
+                        <Icon className="text-[18px]" />
+                      </div>
+                      <h3 className="text-[16px] font-medium text-[#F4F4F5]">
+                        {item.title}
+                      </h3>
+                      <p className="text-[13.5px] leading-[1.6] text-[#A1A1AA]">
+                        {item.description}
+                      </p>
+                    </Reveal>
+                  );
+                })}
               </div>
-              <Link
-                href="/dashboard"
-                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-white/[0.12] bg-[#141417] px-5 text-[13.5px] font-medium text-[#F4F4F5] transition-colors hover:border-white/[0.2] hover:bg-[#1A1A1F]"
-              >
-                Open Workspace
-                <BiRightArrowAlt className="text-[16px]" />
-              </Link>
             </div>
           </section>
 
@@ -561,22 +1201,114 @@ export default function LandingClient() {
 
           {/* 7. Final CTA */}
           <section className="px-5 pb-24 pt-6 sm:px-8">
-            <Reveal className="mx-auto max-w-[1000px] rounded-3xl border border-white/[0.09] bg-[#111113] px-6 py-16 text-center sm:px-12 sm:py-20">
-              <h2 className="text-[30px] font-medium tracking-[-0.03em] text-[#F4F4F5] sm:text-[42px]">
-                Quiet clarity for every rupee.
-              </h2>
-              <p className="mx-auto mt-4 max-w-[480px] text-[15px] leading-[1.65] text-[#A1A1AA]">
-                Launch FinTrack to reconcile your accounts, automate recurring
-                commitments, and understand your real monthly cashflow.
-              </p>
-              <div className="mt-8 flex justify-center">
-                <Link
-                  href="/dashboard"
-                  className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#F4F4F5] px-7 text-[14px] font-medium text-[#09090B] transition-colors duration-150 hover:bg-white"
-                >
-                  Open FinTrack
-                  <BiRightArrowAlt className="text-[18px]" />
-                </Link>
+            <Reveal className="relative isolate mx-auto max-w-[1120px] overflow-hidden rounded-3xl border border-white/[0.1] bg-[#111113] px-6 py-20 text-center sm:px-12 sm:py-24">
+              {/* Atmospheric background dot field + soft emerald/slate bottom glow */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-0 opacity-[0.3]"
+                style={{
+                  backgroundImage:
+                    "radial-gradient(rgba(255,255,255,0.16) 1px, transparent 1px)",
+                  backgroundSize: "24px 24px",
+                  maskImage:
+                    "radial-gradient(ellipse 72% 72% at 50% 50%, #000 10%, transparent 100%)",
+                  WebkitMaskImage:
+                    "radial-gradient(ellipse 72% 72% at 50% 50%, #000 10%, transparent 100%)",
+                }}
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-0"
+                style={{
+                  background:
+                    "radial-gradient(ellipse 52% 60% at 50% 108%, rgba(74,222,128,0.13) 0%, rgba(96,138,196,0.06) 44%, transparent 74%)",
+                }}
+              />
+              {/* Subtle top edge catchlight */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-24 top-0 z-10 h-px"
+                style={{
+                  background:
+                    "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.22) 50%, transparent 100%)",
+                }}
+              />
+
+              {/* Left bespoke sculptural artwork — upper-left diagonal balance */}
+              <motion.div
+                aria-hidden="true"
+                animate={prefersReduced ? undefined : { y: [0, -6, 0] }}
+                transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+                className="pointer-events-none absolute -left-8 -top-6 z-10 hidden w-[290px] -rotate-6 mix-blend-lighten lg:block xl:-left-4 xl:w-[330px]"
+              >
+                <img
+                  src="/landing/cta-art-left.jpg"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="block h-auto w-full select-none object-contain"
+                  style={{
+                    filter: "brightness(0.84) contrast(1.16)",
+                    maskImage:
+                      "radial-gradient(ellipse 72% 70% at 50% 52%, #000 56%, transparent 100%)",
+                    WebkitMaskImage:
+                      "radial-gradient(ellipse 72% 70% at 50% 52%, #000 56%, transparent 100%)",
+                  }}
+                />
+              </motion.div>
+
+              {/* Right bespoke sculptural artwork — grounded bottom-right */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-10 -right-4 z-10 hidden w-[320px] mix-blend-lighten lg:block xl:right-2 xl:w-[360px]"
+              >
+                <img
+                  src="/landing/cta-art-right.jpg"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="block h-auto w-full select-none object-contain"
+                  style={{
+                    filter: "brightness(0.86) contrast(1.16)",
+                    maskImage:
+                      "radial-gradient(ellipse 76% 72% at 50% 58%, #000 60%, transparent 100%)",
+                    WebkitMaskImage:
+                      "radial-gradient(ellipse 76% 72% at 50% 58%, #000 60%, transparent 100%)",
+                  }}
+                />
+              </div>
+
+              {/* Center hero content */}
+              <div className="relative z-20 mx-auto flex max-w-[500px] flex-col items-center">
+                <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/[0.14] bg-[#16161A] shadow-[0_12px_32px_-12px_rgba(74,222,128,0.28)]">
+                  <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" aria-hidden="true">
+                    <path
+                      d="M4.5 16.5 L9.5 11.2 L13.2 14.6 L19.5 7.5"
+                      stroke="#F4F4F5"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <circle cx="19.5" cy="7.5" r="2" fill="#4ADE80" />
+                  </svg>
+                </div>
+
+                <h2 className="text-[32px] font-medium tracking-[-0.03em] text-[#F4F4F5] sm:text-[42px]">
+                  Quiet clarity for every rupee.
+                </h2>
+                <p className="mx-auto mt-4 max-w-[440px] text-[15px] leading-[1.65] text-[#A1A1AA]">
+                  Launch FinTrack to reconcile your accounts, automate recurring
+                  commitments, and understand your real monthly cashflow.
+                </p>
+                <div className="mt-8 flex justify-center">
+                  <Link
+                    href="/dashboard"
+                    className="group inline-flex h-11 items-center gap-2 rounded-xl bg-[#F4F4F5] px-7 text-[14px] font-medium text-[#09090B] transition-all duration-150 hover:bg-white active:scale-[0.98]"
+                  >
+                    Open FinTrack
+                    <BiRightArrowAlt className="text-[18px] transition-transform duration-150 group-hover:translate-x-0.5" />
+                  </Link>
+                </div>
               </div>
             </Reveal>
           </section>
