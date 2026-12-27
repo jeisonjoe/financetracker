@@ -254,6 +254,7 @@ const FAQ_ITEMS = [
 export default function LandingClient() {
   const [openFaq, setOpenFaq] = useState(0);
   const [compareMode, setCompareMode] = useState("reconciled");
+  const [highlightedRow, setHighlightedRow] = useState(null);
   const prefersReduced = useReducedMotion();
 
   return (
@@ -828,58 +829,92 @@ export default function LandingClient() {
           <section className="border-t border-white/[0.06] bg-[#0D0D0F] px-5 py-24 sm:px-8 lg:py-28">
             <div className="mx-auto grid max-w-[1200px] grid-cols-1 items-center gap-12 lg:grid-cols-12">
               {/* Left Narrative Column */}
-              <Reveal className="flex flex-col gap-6 lg:col-span-5">
-                <h2 className="text-[30px] font-medium leading-[1.14] tracking-[-0.03em] text-[#F4F4F5] sm:text-[38px]">
-                  Your bank statement says{" "}
-                  <span className="text-[#D97777] tabular-nums">₹22,820</span>.
-                  You actually spent{" "}
-                  <span className="text-[#4ADE80] tabular-nums">₹1,620</span>.
-                </h2>
-                <p className="text-[15px] leading-[1.65] text-[#A1A1AA]">
-                  One ordinary weekend—a coffee, a SIP transfer, a failed
-                  payment, and dinner with a friend—looks wildly inflated inside
-                  a raw bank export.
-                </p>
-
-                {/* Instant "aha!" math breakdown */}
-                <div className="flex flex-col divide-y divide-white/[0.06] rounded-2xl border border-white/[0.08] bg-[#111113]">
-                  {[
-                    {
-                      delta: "−₹20,000",
-                      tone: "text-[#93C5FD]",
-                      text: "Moving money to your own SIP isn’t an expense.",
-                    },
-                    {
-                      delta: "−₹1,200",
-                      tone: "text-[#4ADE80]",
-                      text: "Priya’s half of dinner isn’t your spending.",
-                    },
-                    {
-                      delta: "₹0 net",
-                      tone: "text-[#D4D4D8]",
-                      text: "A failed UPI debit and its refund cancel out.",
-                    },
-                  ].map((item) => (
-                    <div
-                      key={item.delta}
-                      className="flex items-center gap-4 px-5 py-4"
-                    >
-                      <span
-                        className={`w-[78px] shrink-0 text-[14px] font-medium tabular-nums ${item.tone}`}
-                      >
-                        {item.delta}
+              <Reveal className="flex flex-col gap-7 lg:col-span-5">
+                <div>
+                  <h2 className="text-[32px] font-medium leading-[1.12] tracking-[-0.032em] text-[#F4F4F5] sm:text-[40px]">
+                    <span className="block text-[#8E8E98]">
+                      Your bank says{" "}
+                      <span className="line-through decoration-[#D97777]/60 decoration-[2px] tabular-nums">
+                        ₹22,820
                       </span>
-                      <span className="text-[13.5px] leading-[1.5] text-[#A1A1AA]">
-                        {item.text}
-                      </span>
-                    </div>
-                  ))}
+                      .
+                    </span>
+                    <span className="mt-1 block text-[#F4F4F5]">
+                      You spent <span className="tabular-nums">₹1,620</span>.
+                    </span>
+                  </h2>
+                  <p className="mt-4 max-w-[420px] text-[15px] leading-[1.65] text-[#A1A1AA]">
+                    A coffee, a SIP transfer, a failed payment, and dinner with
+                    a friend—four ordinary entries that break raw bank totals.
+                  </p>
                 </div>
 
-                <p className="text-[13.5px] leading-[1.6] text-[#7C7C88]">
-                  No spreadsheets. No manual cleanup. Just the number that’s
-                  actually true.
-                </p>
+                {/* Open editorial reconciliation receipt (hover highlights matching row) */}
+                <div className="flex flex-col">
+                  <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 text-[13px] text-[#8E8E98]">
+                    <span>Raw bank outflow</span>
+                    <span className="tabular-nums">₹22,820</span>
+                  </div>
+
+                  <div className="flex flex-col divide-y divide-white/[0.05]">
+                    {[
+                      {
+                        rowId: "transfer",
+                        dot: "bg-[#93C5FD]",
+                        label: "Self-transfer to your SIP",
+                        delta: "−₹20,000",
+                      },
+                      {
+                        rowId: "split",
+                        dot: "bg-[#4ADE80]",
+                        label: "Priya’s half of dinner",
+                        delta: "−₹1,200",
+                      },
+                      {
+                        rowId: "reversal",
+                        dot: "bg-[#A1A1AA]",
+                        label: "Failed UPI debit & refund",
+                        delta: "₹0 net",
+                      },
+                    ].map((item) => {
+                      const isActive = highlightedRow === item.rowId;
+                      return (
+                        <button
+                          key={item.rowId}
+                          type="button"
+                          onMouseEnter={() => setHighlightedRow(item.rowId)}
+                          onMouseLeave={() => setHighlightedRow(null)}
+                          onFocus={() => setHighlightedRow(item.rowId)}
+                          onBlur={() => setHighlightedRow(null)}
+                          className={`group flex w-full items-center justify-between gap-4 py-3.5 text-left transition-colors duration-150 ${
+                            isActive ? "text-[#F4F4F5]" : "text-[#A1A1AA] hover:text-[#F4F4F5]"
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-2.5 text-[13.5px]">
+                            <span
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full transition-transform duration-150 ${item.dot} ${
+                                isActive ? "scale-150" : "group-hover:scale-125"
+                              }`}
+                            />
+                            <span>{item.label}</span>
+                          </span>
+                          <span className="shrink-0 text-[13.5px] font-medium tabular-nums text-[#D4D4D8]">
+                            {item.delta}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-white/[0.14] pt-3.5">
+                    <span className="text-[13.5px] font-medium text-[#F4F4F5]">
+                      Actual personal spending
+                    </span>
+                    <span className="text-[16px] font-medium text-[#4ADE80] tabular-nums">
+                      ₹1,620
+                    </span>
+                  </div>
+                </div>
               </Reveal>
 
               {/* Right Interactive Proof Column */}
@@ -972,11 +1007,20 @@ export default function LandingClient() {
                           ? "bg-[#4ADE80]/10 text-[#4ADE80]"
                           : "bg-white/[0.06] text-[#D4D4D8]";
 
+                      const isLinked = highlightedRow === row.id;
                       return (
                         <div
                           key={row.id}
-                          className={`flex flex-wrap items-center justify-between gap-3 px-6 py-4 transition-opacity duration-200 ${
-                            !isRaw && row.id === "transfer" ? "opacity-60" : "opacity-100"
+                          onMouseEnter={() => setHighlightedRow(row.id)}
+                          onMouseLeave={() => setHighlightedRow(null)}
+                          className={`flex flex-wrap items-center justify-between gap-3 px-6 py-4 transition-all duration-150 ${
+                            isLinked
+                              ? "bg-white/[0.04]"
+                              : highlightedRow
+                              ? "opacity-45"
+                              : !isRaw && row.id === "transfer"
+                              ? "opacity-60"
+                              : "opacity-100"
                           }`}
                         >
                           <div className="min-w-0 flex-1">
